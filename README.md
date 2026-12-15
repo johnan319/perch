@@ -97,3 +97,4 @@ Tests/LiveDocTests/      parser, store and shape tests (8, all passing)
 - Manual: hover expand → real CGEvent click on a checkbox writes the file and updates the count → Esc collapses; start timer → pointer leaves → compact timer countdown keeps ticking → timer ends → short completion card with both buttons; hotkey opens focused add field, typing + Return appends the task and collapses; external `echo >> Today.md` appears live in the island; quitting and relaunching restores a running timer.
 - Screenshots in `docs/screenshots/` were captured from the running app through Computer Use (window screenshots are transparent, composited on white).
 - Product plan / research / sources: [docs/PLAN.md](docs/PLAN.md) · [docs/DECISIONS.md](docs/DECISIONS.md)
+- The rest of the island (music, calendar, battery, design rules): [docs/FEATURES.md](docs/FEATURES.md)
