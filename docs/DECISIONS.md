@@ -4,6 +4,8 @@ Reply with the numbers, or just say "go" for the recommended defaults.
 
 > Public LiveDoc versioning starts at **v0.0.1**. The named sections below are development-pass notes from before the first public release; their old working numbers are intentionally not release versions.
 
+> **Product thesis:** LiveDoc is a macOS Dynamic Island — a live, hoverable notch surface for activities (Now Playing, calendar, timer, battery, quick capture). The Markdown checklist is one activity fed by a plain file; it is not the product definition. Classify future work by whether it makes the notch feel like a better system surface first.
+
 | # | Decision | Recommended default | Your choice |
 |---|---|---|---|
 | 1 | **Definition** — a Markdown file in the notch (checklist + timer + quick add)? If you meant a specific app to clone, name it here: | this definition | |

@@ -17,7 +17,7 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("LiveDoc")
                             .font(.system(size: 19, weight: .semibold))
-                        Text("A living checklist for your notch")
+                        Text("A live surface for your notch")
                             .font(.system(size: 12))
                             .foregroundStyle(Color.secondary)
                     }
@@ -157,19 +157,19 @@ struct WelcomeView: View {
             BrandMark(size: 64)
                 .shadow(color: Palette.accent.opacity(0.28), radius: 14, y: 5)
 
-            Text("A living checklist\nfor your notch.")
+            Text("A live island\nfor your Mac.")
                 .font(.system(size: 28, weight: .bold))
                 .tracking(-0.4)
                 .padding(.top, 20)
 
-            Text("LiveDoc turns a plain Markdown file into a small surface that rests at the top of your screen.")
+            Text("LiveDoc turns the notch into a living surface for what’s happening now — music, your next event, a focus timer and quick notes.")
                 .font(.system(size: 14))
                 .foregroundStyle(Color.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)
 
             VStack(alignment: .leading, spacing: 14) {
-                feature("cursorarrow.motionlines", "Hover or click the notch", "Your Today list appears. Click away and it slips back.")
+                feature("cursorarrow.motionlines", "Hover or click the notch", "Your live activities appear. Click away and they slip back.")
                 feature("keyboard", "\(hotKeyName) from anywhere", "Quick capture drops a task straight into the file.")
                 feature("doc.text", "Your file stays yours", "Plain Markdown. Edit it in any app you like.")
             }

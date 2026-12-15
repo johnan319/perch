@@ -2,7 +2,7 @@
 
 # LiveDoc
 
-A living Markdown checklist for your MacBook notch. Hover the notch to plan, tick things off, run a focus timer, see what’s playing, or check the next calendar event.
+A **Dynamic Island for your MacBook notch**. LiveDoc turns the notch into a live surface for what’s happening now — music, your next calendar event, a focus timer, battery changes and quick capture. The Markdown checklist is one activity, not the whole app.
 
 ![LiveDoc expanded](docs/screenshots/expanded.png)
 
@@ -21,13 +21,13 @@ A living Markdown checklist for your MacBook notch. Hover the notch to plan, tic
 
 ## What it does
 
-- Reads and edits a plain Markdown checklist in the notch.
-- Tick, edit, add, delete and undo tasks without leaving your current app.
-- Shows Now Playing, the next calendar event and battery changes.
-- Has a 25-minute focus timer and a global quick-capture shortcut.
-- Can show Now Playing on the Lock Screen (opt-in).
-- Stays on its current Space when you swipe desktops.
-- Has no account, database or telemetry.
+- **Now Playing** — compact artwork and progress in the notch, then artwork, progress and controls on hover. Optional Lock Screen card.
+- **Next calendar event** — a live countdown chip, with a detail page and Open Calendar.
+- **Focus timer** — pause, break and completion card; survives sleep and relaunch.
+- **Battery / charging** — a short transient when power changes.
+- **Today checklist** — read and edit your own Markdown file directly. Tick, add, delete, undo, and quick-capture from anywhere.
+- **Space-aware** — the island belongs to the Space you’re on; swiping desktops leaves it behind.
+- No account, database or telemetry.
 
 ## Quick start from source
 
