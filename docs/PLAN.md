@@ -12,6 +12,7 @@
 - The **Mac notch / Dynamic Island app** category is real and crowded, but almost everyone builds a *control center* (music, files, calendar, HUDs, AI-agent status). The closest things to a "living document in the notch" are **NotchPad** (Markdown notes + workspace, $9.99) and **Notchable** (tasks + focus timer, from $9.99). Neither is a **file-native, editable living page in the notch** — that is the wedge I would aim at.
 - I could not find a product actually called **LiveDoc** in this category, so I'm treating it as your working name and defining the product below. If you meant a specific app, name it and I'll re-target this.
 - **Recommended v1:** a native SwiftUI app plus an AppKit `NSPanel` overlay (the BoringNotch / DynamicNotchKit recipe), one user-chosen Markdown file, an expand-on-hover notch island, checkboxes, quick-add and one focus timer. **≈ 10 focused days** for one capable developer (+20% buffer).
+- **Motion is the product (your priority):** the island is one continuous black shape that morphs out of the notch with interruptible Apple-style springs — not a card that pops in. Motion gets its own spec, acceptance tests, and the first two days of the schedule (below).
 - **New and important — macOS 27.3 (Golden Gate):** Mac apps can now publish **native Live Activities** with ActivityKit. They appear in the Dynamic Island on the new OLED MacBook Pro and in the **menu bar** on other Macs. It is a great *companion* for a running focus session, but **not the primary surface**: no text fields, system-controlled layout, ≤ 8 hours, and on your M4 Mac it shows in the menu bar rather than in the notch.
 - **Measured on your Mac today** (macOS 27.3, Xcode 27.2, Apple M4, 14" 3024×1964 display): a 1800×1169 pt screen at 2×, 38 pt top safe area, aux areas 790 pt each side → **notch = 220 × 38 pt**. Use those as test fixtures.
 
@@ -116,12 +117,53 @@ These project an AI coding agent's state (running / waiting / needs approval) in
 
 A concept frame is in [island-concept.png](island-concept.png).
 
-**Motion:** one spring (response ≈ 0.32–0.40 s, damping ≈ 0.8); content fades after the frame starts; a custom path with continuous "shoulder" curves into the notch; **draw the drop shadow only after the shape has finished growing** (a known pitfall: otherwise a black rectangle shows while animating). Respect Reduce Motion (crossfade, no scale). Nothing animates in `dormant`.
+**Motion** is the top-priority requirement — the full contract is the next section.
+
+### Motion — the make-or-break requirement (top priority)
+
+Animation is the most important part of this product — not polish added after the UI exists. It gets its own spec, its own acceptance tests, and the first two days of the schedule.
+
+**What "Apple-native" means here** (Apple HIG Motion + WWDC23 *Animate with springs*):
+
+1. **One continuous shape.** The black surface *is* the notch growing — one custom `Shape` whose width, height, corner radii and shoulder curves all interpolate. No cross-fade between a pill and a card; no pop-in view.
+2. **Springs, not ease curves.** Springs are the only animation with continuous position and velocity and they can start from an existing velocity. Use SwiftUI's duration/bounce API (macOS 14+): about `.snappy(duration: 0.32, extraBounce: 0.08)` to open and a quicker, no-bounce spring to close (~0.24 s).
+3. **Interruptible, velocity-preserving.** Reverse or re-enter mid-flight and it continues from the presentation value — no jump, no restart. State is the single source of truth and animation hangs off state changes; no one-shot `CABasicAnimation`, no `Timer`.
+4. **Quiet content choreography.** Shape leads; content fades/rises 40–80 ms later; list rows stagger 12–20 ms; on close, content fades ~120 ms while the shape retracts. Counters use matched geometry between compact and expanded. Text must not reflow or ellipsise mid-swing.
+5. **Animate only change.** Nothing moves at rest. Countdown digits animate only when their value changes. No looping glows, no idle particles.
+6. **Accessibility is part of motion.** Reduce Motion → a ≤150 ms cross-fade, no scaling/overshoot. Motion is never the only feedback. Optional light `NSHapticFeedbackManager` `.alignment` on snap-open.
+7. **120 Hz honest.** Motion is display-link driven, never a 60 Hz timer. Profile on this built-in display: during the morph, p95 frame < 8.3 ms (120 Hz) and no main-thread hitch.
+
+**Motion tokens — starting values, to tune against a 120 fps reference capture (Apple does not publish Dynamic Island constants):**
+
+| Token | Start value | Used for |
+|---|---|---|
+| `open` | `.snappy(duration: 0.32, extraBounce: 0.08)` (≈ response 0.34 / damping 0.82) | hover or click expansion; transient card |
+| `close` | `.smooth(duration: 0.24)` or spring response 0.26 / damping 1.0 | retract — slightly quicker, no bounce |
+| `hoverIntent` | 120 ms to open; 300 ms leave | avoids flicker when the pointer crosses the notch |
+| `contentIn` | opacity 0→1 + 4 pt rise, `.easeOut(0.16)`, delayed 50 ms | title, list, controls |
+| `rowInsert` | same spring as `open` + opacity | new task from quick-add; no list jump |
+| `count` | `.contentTransition(.numericText())` | `3/7`, countdown seconds, focus minutes |
+| `check` | SF Symbol `.symbolEffect(.bounce)` or a drawn tick | checkbox; the row does not move |
+| `shadow` | fades in after the shape settles (~300 ms); out fast before close | avoids the black rectangle artifact |
+| `transient` | open spring; auto-collapse after 6–8 s if the pointer is away | timer-done card |
+
+**Things that break the illusion (each gets a test):** window frame and shape animating on separate clocks (torn edges); `withAnimation` before the view exists (pop instead of morph); text reflow while the container grows; shadow drawn before the shape settles; closing with alpha (still hit-tests); a hover-out animation left running; animation still on under Reduce Motion; a 60 Hz `NSTimer` shaping motion.
+
+**The hard engineering bit — window frame.** SwiftUI can animate the content, but the `NSPanel` must also change size. The frame and the shape must come from the same spring. Prototype both in Phase 0 before choosing: (a) an oversize panel with hit-testing only on the visible shape (risk: it blocks clicks in the transparent area), or (b) resize the window per frame from the same spring clock (`CADisplayLink`, macOS 14+). Do not ship `NSWindow.setFrame(..., animate: true)` — it is a fixed ease curve and cannot be interrupted.
+
+**Acceptance tests for the motion spike (sign off by eye and by capture):**
+
+- 120 fps screen recording of the open: no frame over 16.7 ms during the morph; no torn edge on the shape.
+- Interrupt at 25 / 50 / 75 % and reverse: no jump; settles within one spring.
+- Hover in/out 5× fast: no flicker, no stuck state.
+- Close while typing: focus returns to the previous app, no beep.
+- Reduce Motion: no scaling, ≤150 ms cross-fade, everything still readable.
 
 ### V1 scope
 
 **In**
 
+- the **motion contract** above: one spring-driven morph, interruptible, Reduce Motion, 120 Hz budget
 - one chosen `.md` file, remembered with a security-scoped bookmark
 - standard Markdown checklists; checked ↔ unchecked writes to the file; derived progress; inline text edit
 - active task = first unchecked (a `!now` marker overrides)
@@ -271,7 +313,7 @@ Local-only by default; no analytics. If a later "live URL" block fetches somethi
 
 | Phase | Build | Definition of done | Est. |
 |---|---|---|---|
-| **0 · Spike** | One-file AppKit app: geometry + NSPanel; hover grow/retract; screenshots | Panel sits over the notch at the right size/level; survives a Space switch and a full-screen app; numbers recorded | 1 day |
+| **0 · Motion spike** | AppKit/SwiftUI harness: notch geometry + NSPanel; one `Shape` with animatable geometry; open/close springs; window-frame sync (both candidates); interrupt tests; 120 fps capture | Motion acceptance tests above pass; panel level/Space/full-screen tests pass; values recorded | 2 days |
 | **1 · Shell + doc engine** | Menu bar app, file picker/bookmark, swift-markdown parse, checkbox write, quick-add write, watcher, unit tests | Toggle/add changes the file exactly; external edits reload; 20+ parser/store tests pass | 2 days |
 | **2 · Island UI** | Expanded list, hover intent, click-outside, states, add field, keyboard nav, notch-less pill, focus/key handling | Demo GIF: hover → tick → add → Esc; never steals focus unless editing | 2 days |
 | **3 · Live + capture** | Focus timer, compact state, completion card, global hotkey, wake/restart recovery | Timer survives sleep and relaunch; quick capture from another app in < 1 s | 2 days |
@@ -280,11 +322,12 @@ Local-only by default; no analytics. If a later "live URL" block fetches somethi
 
 Add ~20% buffer for macOS 27 overlay surprises. In evenings/weekends this is roughly 3–4 weeks.
 
-### First three experiments (before writing "the app")
+### First experiments (before writing "the app")
 
 1. **notchprobe** — print `NSScreen` geometry. **Done today:** 220 × 38 pt at 2× on an 1800 × 1169 pt screen.
 2. **panelprobe** — the 15-line panel above. Check: level 27 vs screenSaver in full screen; menu-bar clicks still work; all Spaces; click-through when hidden; hover without stealing focus.
 3. **editprobe** — a SwiftUI `TextField` inside a `.nonactivatingPanel`: type, ⌘C/⌘V, Esc, close → is the previous app still active? Treat failure here as blocking.
+4. **motionprobe** — the animatable `Shape` + window-frame sync from Phase 0; record at 120 fps and interrupt at 25/50/75%. This is the one that decides whether the product feels right.
 
 ---
 
@@ -296,6 +339,8 @@ Add ~20% buffer for macOS 27 overlay surprises. In evenings/weekends this is rou
 
 **Manual matrix (macOS 27.3):** notch laptop + external display; scaled resolutions; multiple Spaces; a full-screen video app; Stage Manager; display disconnect while open; sleep/wake; lock/unlock; light and dark wallpapers; crowded menu bar; Reduce Motion; VoiceOver; two monitors with different heights.
 
+**Motion measurement:** 120 fps screen recording + Instruments frame pacing; assert the motion acceptance tests above (no frame > 16.7 ms in the morph, p95 < 8.3 ms). Re-run them after every change to the island view.
+
 **Budgets:** idle CPU ≈ 0 while dormant (no running timer, no animations); one absolute timer deadline (not a 1 Hz polling loop); memory < 100 MB; open latency < 150 ms; file round-trip < 250 ms. Measure with Instruments / `powermetrics` after each phase.
 
 **"Don't lose my document" checklist:** edit during an external save; undo after restart; quit with an unflushed edit; permission revoked while running; iCloud Drive file temporarily evicted; symlinked file; file deleted and recreated; disk full (fail the write and say so).
@@ -306,6 +351,7 @@ Add ~20% buffer for macOS 27 overlay surprises. In evenings/weekends this is rou
 
 | Risk | Mitigation |
 |---|---|
+| Motion doesn't feel Apple-native (window + content clocks drift, hitch, pop) | Phase 0 motion spike is the gate; one spring drives shape and window frame; frame-pacing capture; acceptance tests; tune against reference |
 | macOS point release changes window-level / Spaces behaviour (there was a macOS 26.3 full-window hit-test regression) | documented APIs only; per-OS smoke checklist; a menu-bar fallback always works; no private SkyLight tricks |
 | Focus stealing, or typing doesn't work in a non-activating panel | `canBecomeKey` gate; hidden Edit menu; resign on close; do the editprobe first; test while another editor is active |
 | Overlay covers menu-bar items or steals their clicks | collapsed window exactly notch-sized; expanded starts only from intent; no wide transparent window |

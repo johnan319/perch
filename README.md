@@ -8,6 +8,10 @@
 - **[docs/DECISIONS.md](docs/DECISIONS.md)** — the seven open decisions (with my recommended defaults).
 - **[docs/island-concept.png](docs/island-concept.png)** — concept frame of the compact and expanded states.
 
+## Priority
+
+**Motion is the product.** The island is one continuous black shape that morphs out of the notch with interruptible Apple-style springs. It gets its own spec, acceptance tests and the first two days of the schedule — see the motion contract in [docs/PLAN.md](docs/PLAN.md).
+
 ## In one paragraph
 
 One plain Markdown file is the source of truth. The notch shows its pulse at a glance (progress, the current task, a focus timer). Hover or click expands the black shape into a small editable page: tick a checkbox, add a line, start a 25:00 focus session — from any app, without switching.
