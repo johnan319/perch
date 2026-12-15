@@ -1,6 +1,6 @@
 # LiveDoc — research & build plan
 
-**Date:** 2026-12-16 · **Working folder:** /Users/xenotion/Desktop/livedoc · **Status:** proposal for your decision
+**Date:** 2026-12-16 · **Working folder:** /Users/xenotion/Desktop/livedoc · **Status:** research + plan; v0.1 prototype now built (see the repository README)
 
 > **LiveDoc (working title)** — the page that lives in your MacBook's notch.
 > One plain Markdown file is the source of truth. The island shows its pulse (progress, current task, a focus timer), and hover or click turns it into a small editable page — without switching apps.
@@ -94,7 +94,7 @@ These project an AI coding agent's state (running / waiting / needs approval) in
 |---|---|---|---|
 | `dormant` | default when nothing is active | nothing (window ordered out) | timer start, capture hotkey, hover |
 | `compact` | running timer or an active task | leading: ring + `3/7`; trailing: timer or focus glyph. **Never wider than the notch** (a wider window swallows menu-bar clicks) | hover intent, click |
-| `expanded` | hover intent (~150 ms) or click | 640–680 × up to ~420 pt: title, progress, task list, add field, timer button | pointer leaves (~300 ms), Esc, click outside |
+| `expanded` | hover intent (~150 ms) or click | 520 × 316 pt (v0.1; first pass 660 × 428): title, progress, task list, add field, timer button | pointer leaves (~300 ms), Esc, click outside |
 | `editing` | click into a field / ⌘N | same, plus the panel becomes key so the caret works | Esc, focus lost, close — **always resign key** |
 | `transient` | timer completion (later: due reminder) | one high-priority card with actions | 6–10 s, or a button |
 
@@ -103,7 +103,7 @@ These project an AI coding agent's state (running / waiting / needs approval) in
          │   notch   │                  ← hardware notch (220 × 38 pt here)
          ╰─────┬─────╯
               ┌─┴────────────────────────────────┐
- ┌────────┐   │ Today                         3/7 │   ← expanded (≈660 × ≤420 pt)
+ ┌────────┐   │ Today                         3/7 │   ← expanded (520 × 316 pt)
  │ ◐ 3/7 ●│   │ ───────────────────────────────── │
  └────────┘   │ ☐  Ship the livedoc plan          │
    compact    │ ☐  Reply to Sam                   │
