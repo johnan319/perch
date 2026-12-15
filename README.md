@@ -1,3 +1,5 @@
+<p align="center"><img src="Resources/AppIcon-source.png" width="128" height="128" alt="LiveDoc app icon"></p>
+
 # LiveDoc
 
 **A dynamic-island-style living document for the MacBook notch.**  
@@ -66,7 +68,7 @@ Screenshot/debug seams: `LIVEDOC_FORCE_ONBOARDING=1` (welcome), `LIVEDOC_SHOW_SE
 
 **Calendar permission tip:** the first EventKit request only prompts when macOS sees LiveDoc as a real GUI app. If you start the binary with `run-dev.sh`, use `open -n build/LiveDoc.app` for the Connect Calendar test; a direct exec returns `granted = false` and the Settings row now explains this.
 
-## What is implemented in v0.0.1
+## What is implemented in v0.0.2
 
 - **Notch geometry from AppKit** — reads `NSScreen.safeAreaInsets` and the auxiliary top areas at runtime. On this Mac: **220 × 38 pt** notch in a 1800 × 1169 pt screen at 2×. A top-centre floating pill is the fallback on displays without a notch.
 - **Three island states**
@@ -159,7 +161,7 @@ Tests/LiveDocTests/      parser, store, undo/conflict/delete, shape, Now Playing
 
 ## Contributing
 
-Issues and pull requests are welcome. Build and test locally with `./scripts/build-dmg.sh` and `swift test`; the app requires macOS 15+ (built and tested on macOS 27.3).
+Issues and pull requests are welcome. Build and test locally with `./scripts/build-dmg.sh` and `swift test`; the app requires macOS 15+ (built and tested on macOS 27.3). The app icon's editable source is `Resources/AppIcon.svg`; run `./scripts/build-icon.sh` after changing it.
 
 ## License
 

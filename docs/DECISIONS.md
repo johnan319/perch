@@ -61,3 +61,9 @@ Default path if you say "go": **macOS 15.6+, a Markdown file you choose, an edit
 ## Steady compact music glyph
 
 - Removed the repeating `.symbolEffect(.variableColor)` from the compact waveform. The effect re-ran on each `NowPlaying` publish (1.5 s cadence), so it appeared to blink several times. The compact indicator is intentionally a static accent `waveform`; no playback animation is needed at rest.
+
+## App icon refresh (v0.0.2)
+
+- The old icon showed a literal `3/7` counter plus page-dot chrome and a borderless top notch; neither age well (the count is arbitrary, and it disappears at 16 px). Replaced the centre with one confident, rounded white check inside a single luminous mint-to-cyan progress arc, on a deeper teal-navy gradient.
+- Kept the top-centre notch cut-out as the Mac signature. Removed the tiny camera dot and page dots. The glyph is now a plain geometric mark that works from 16 px to 1024 px.
+- Added `Resources/AppIcon.svg` plus `scripts/build-icon.sh` (rsvg-convert + iconutil) so the 16→1024 px iconset is reproducible. The Settings header and welcome screen now use the compiled app icon instead of the generic checklist tile.

@@ -13,14 +13,7 @@ struct SettingsView: View {
         Form {
             Section {
                 HStack(spacing: 13) {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Palette.accent.gradient)
-                        .frame(width: 44, height: 44)
-                        .overlay {
-                            Image(systemName: "checklist")
-                                .font(.system(size: 21, weight: .semibold))
-                                .foregroundStyle(Color.white)
-                        }
+                    BrandMark(size: 44)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("LiveDoc")
                             .font(.system(size: 19, weight: .semibold))
@@ -161,14 +154,7 @@ struct WelcomeView: View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer(minLength: 20)
 
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Palette.accent.gradient)
-                .frame(width: 64, height: 64)
-                .overlay {
-                    Image(systemName: "checklist")
-                        .font(.system(size: 30, weight: .semibold))
-                        .foregroundStyle(Color.white)
-                }
+            BrandMark(size: 64)
                 .shadow(color: Palette.accent.opacity(0.28), radius: 14, y: 5)
 
             Text("A living checklist\nfor your notch.")
@@ -223,6 +209,30 @@ struct WelcomeView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(Color.secondary)
             }
+        }
+    }
+}
+
+/// The compiled app icon is the brand mark in Settings and on the welcome screen.
+private struct BrandMark: View {
+    let size: CGFloat
+
+    @ViewBuilder var body: some View {
+        if let icon = NSApp.applicationIconImage {
+            Image(nsImage: icon)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: size, height: size)
+                .accessibilityLabel("LiveDoc")
+        } else {
+            RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
+                .fill(Palette.accent.gradient)
+                .frame(width: size, height: size)
+                .overlay {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: size * 0.45, weight: .semibold))
+                        .foregroundStyle(Color.white)
+                }
         }
     }
 }

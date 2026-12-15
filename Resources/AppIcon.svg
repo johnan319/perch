@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b3039"/>
+      <stop offset="0.52" stop-color="#0e1c24"/>
+      <stop offset="1" stop-color="#070d13"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#51e6bd" stop-opacity="0.22"/>
+      <stop offset="0.55" stop-color="#2bb5a6" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#0e1c24" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0.15" y1="0.05" x2="0.8" y2="0.95">
+      <stop offset="0" stop-color="#9dffe0"/>
+      <stop offset="0.45" stop-color="#66efd0"/>
+      <stop offset="1" stop-color="#3acfe5"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.30"/>
+      <stop offset="0.35" stop-color="#ffffff" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.10"/>
+    </linearGradient>
+    <filter id="ringGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+    <filter id="checkShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="9" stdDeviation="13" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+    <mask id="bodyMask">
+      <rect x="64" y="64" width="896" height="896" rx="212" fill="#ffffff"/>
+      <path d="M 352 64 H 672 V 110 Q 672 160 622 160 H 402 Q 352 160 352 110 Z" fill="#000000"/>
+    </mask>
+  </defs>
+
+  <g mask="url(#bodyMask)">
+    <rect x="64" y="64" width="896" height="896" fill="url(#bg)"/>
+    <rect x="64" y="64" width="896" height="896" fill="url(#glow)"/>
+    <ellipse cx="512" cy="505" rx="345" ry="345" fill="url(#glow)" opacity="0.8"/>
+  </g>
+
+  <rect x="67" y="67" width="890" height="890" rx="210" fill="none" stroke="url(#rim)" stroke-width="5" mask="url(#bodyMask)"/>
+
+  <!-- living progress ring -->
+  <circle cx="512" cy="516" r="232" fill="none" stroke="#75f0d2" stroke-opacity="0.45" stroke-width="48" filter="url(#ringGlow)" opacity="0.45"/>
+  <circle cx="512" cy="516" r="232" fill="none" stroke="#72edd0" stroke-opacity="0.17" stroke-width="44"/>
+  <circle cx="512" cy="516" r="232" fill="none" stroke="url(#ring)" stroke-width="44" stroke-linecap="round"
+          stroke-dasharray="1085 1457.7" transform="rotate(-118 512 516)"/>
+
+  <!-- check -->
+  <path d="M 400 521 L 482 600 L 638 427" fill="none" stroke="#F5FBFF" stroke-width="70"
+        stroke-linecap="round" stroke-linejoin="round" filter="url(#checkShadow)"/>
+
+  <!-- glass highlight -->
+  <path d="M 100 280 C 160 140 330 88 500 80" fill="none" stroke="#ffffff" stroke-opacity="0.15" stroke-width="12" stroke-linecap="round"/>
+</svg>
