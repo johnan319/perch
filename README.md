@@ -5,7 +5,7 @@ Working prototype — SwiftUI + AppKit, macOS 15+, one plain Markdown file.
 
 ![LiveDoc expanded](docs/screenshots/expanded.png)
 
-[compact](docs/screenshots/compact.png) · [expanded](docs/screenshots/expanded.png) · [now playing](docs/screenshots/nowplaying.png) · [focus complete](docs/screenshots/transient.png)
+[compact](docs/screenshots/compact.png) · [expanded](docs/screenshots/expanded.png) · [now playing](docs/screenshots/nowplaying.png) · [Today + Now Playing chip](docs/screenshots/today-nowplaying-chip.png) · [focus complete](docs/screenshots/transient.png)
 
 ## What it is
 
@@ -113,3 +113,4 @@ Tests/LiveDocTests/      parser, store, shape and Now Playing JSON tests (11, al
 - Screenshots in `docs/screenshots/` were captured from the running app through Computer Use (window screenshots are transparent, composited on white).
 - Product plan / research / sources: [docs/PLAN.md](docs/PLAN.md) · [docs/DECISIONS.md](docs/DECISIONS.md)
 - The rest of the island (music, calendar, battery, design rules): [docs/FEATURES.md](docs/FEATURES.md)
+- Reference notes (MacNotch, Droppy comparison): [docs/REFERENCES.md](docs/REFERENCES.md)

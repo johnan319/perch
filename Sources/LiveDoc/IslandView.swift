@@ -13,6 +13,13 @@ struct IslandView: View {
             IslandShape(topRadius: layout.topRadius, bottomRadius: layout.bottomRadius)
                 .fill(Color.black)
                 .frame(width: layout.width, height: layout.height)
+                .overlay {
+                    IslandShape(topRadius: layout.topRadius, bottomRadius: layout.bottomRadius)
+                        .stroke(LinearGradient(colors: [Color.white.opacity(0.30), Color.white.opacity(0.06), Color.white.opacity(0.14)],
+                                               startPoint: .top, endPoint: .bottom), lineWidth: 1)
+                        .opacity(model.presentation == .expanded ? 1 : 0)
+                        .allowsHitTesting(false)
+                }
                 .shadow(color: .black.opacity(shadowVisible ? 0.45 : 0),
                         radius: shadowVisible ? 28 : 0,
                         x: 0, y: shadowVisible ? 12 : 0)
@@ -74,14 +81,24 @@ struct CompactContent: View {
         let side = model.metrics.compactSide - 12
         let timerActive = model.timer.phase != .idle
         let hasMusic = model.nowPlaying != nil
+        let musicPlaying = model.nowPlaying?.isPlaying ?? false
         HStack(spacing: 0) {
             HStack(spacing: 5) {
-                ProgressRing(fraction: model.progressFraction, size: 14, lineWidth: 2.2)
-                Text("\(model.doneCount)/\(model.totalCount)")
-                    .font(.system(size: 13, weight: .semibold))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .foregroundStyle(Color.primary)
+                if musicPlaying && !timerActive {
+                    // MacNotch-style live activity: a tiny album square replaces the ring while music is playing.
+                    CompactArtwork(data: model.nowPlaying?.artworkData)
+                    Text("\(model.doneCount)/\(model.totalCount)")
+                        .font(.system(size: 12, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.secondary)
+                } else {
+                    ProgressRing(fraction: model.progressFraction, size: 14, lineWidth: 2.2)
+                    Text("\(model.doneCount)/\(model.totalCount)")
+                        .font(.system(size: 13, weight: .semibold))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .foregroundStyle(Color.primary)
+                }
             }
             .frame(width: side, alignment: .leading)
 
@@ -111,6 +128,30 @@ struct CompactContent: View {
         }
         .padding(.horizontal, 12)
         .frame(height: model.metrics.notchHeight, alignment: .center)
+    }
+}
+
+struct CompactArtwork: View {
+    let data: Data?
+
+    var body: some View {
+        Group {
+            if let data, let image = NSImage(data: data) {
+                Image(nsImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+            } else {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.white.opacity(0.10))
+                    Image(systemName: "music.note")
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundStyle(Color.secondary)
+                }
+            }
+        }
+        .frame(width: 18, height: 18)
+        .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).stroke(Color.white.opacity(0.15), lineWidth: 0.7))
     }
 }
 
