@@ -72,25 +72,42 @@ struct CompactContent: View {
 
     var body: some View {
         let side = model.metrics.compactSide - 12
+        let timerActive = model.timer.phase != .idle
+        let hasMusic = model.nowPlaying != nil
         HStack(spacing: 0) {
             HStack(spacing: 5) {
                 ProgressRing(fraction: model.progressFraction, size: 14, lineWidth: 2.2)
                 Text("\(model.doneCount)/\(model.totalCount)")
-                    .font(.system(size: 13.5, weight: .semibold, design: .rounded))
+                    .font(.system(size: 13, weight: .semibold))
                     .monospacedDigit()
                     .contentTransition(.numericText())
-                    .foregroundStyle(Palette.text)
+                    .foregroundStyle(Color.primary)
             }
             .frame(width: side, alignment: .leading)
 
             Spacer(minLength: 0).frame(width: model.metrics.notchWidth)
 
-            Text(model.timer.displayString)
-                .font(.system(size: 13.5, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-                .contentTransition(.numericText(countsDown: true))
-                .foregroundStyle(Palette.accent)
-                .frame(width: side, alignment: .trailing)
+            HStack(spacing: 4) {
+                if timerActive {
+                    if hasMusic {
+                        Image(systemName: "waveform")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(Palette.accent)
+                    }
+                    Text(model.timer.displayString)
+                        .font(.system(size: 13, weight: .semibold))
+                        .monospacedDigit()
+                        .contentTransition(.numericText(countsDown: true))
+                        .foregroundStyle(Palette.accent)
+                } else if hasMusic {
+                    Image(systemName: "waveform")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Palette.accent)
+                        .symbolEffect(.variableColor, options: .repeating,
+                                      isActive: model.nowPlaying?.isPlaying ?? false)
+                }
+            }
+            .frame(width: side, alignment: .trailing)
         }
         .padding(.horizontal, 12)
         .frame(height: model.metrics.notchHeight, alignment: .center)
@@ -105,7 +122,7 @@ struct ProgressRing: View {
     var body: some View {
         let f = CGFloat(min(1, max(0, fraction)))
         ZStack {
-            Circle().stroke(Color.white.opacity(0.16), lineWidth: lineWidth)
+            Circle().stroke(Color.white.opacity(0.15), lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: max(f, 0.001))
                 .stroke(Palette.accent, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
@@ -116,23 +133,28 @@ struct ProgressRing: View {
     }
 }
 
-// MARK: - Expanded
+// MARK: - Expanded shell
 
 struct ExpandedContent: View {
     @ObservedObject var model: AppModel
     @FocusState private var focus: EditingField?
+    @State private var hoveredTaskID: String?
+    @State private var hoveredAdd = false
 
     var body: some View {
         Group {
             if model.transientText != nil {
                 transientContent
+            } else if model.page == .nowPlaying, let np = model.nowPlaying {
+                NowPlayingPage(model: model, info: np)
             } else {
-                normalContent
+                todayContent
             }
         }
-        .padding(.top, model.metrics.notchHeight + 8)
-        .padding(.horizontal, 20)
-        .padding(.bottom, 14)
+        .id(model.page)
+        .padding(.top, model.metrics.notchHeight + 12)
+        .padding(.horizontal, 24)
+        .padding(.bottom, 18)
         .frame(width: model.metrics.expandedWidth,
                height: model.layout().height, alignment: .top)
         .onChange(of: model.editingField) { _, field in syncFocus(field) }
@@ -147,124 +169,152 @@ struct ExpandedContent: View {
         }
     }
 
-    // MARK: Normal content
+    private var separator: some View {
+        Rectangle()
+            .fill(Color.white.opacity(0.09))
+            .frame(height: 1)
+    }
 
-    private var normalContent: some View {
+    // MARK: Today page
+
+    private var todayContent: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
-            progressBar
-                .padding(.top, 8)
-            taskList
-                .padding(.top, 8)
-            Spacer(minLength: 6)
+            todayHeader
+            separator.padding(.top, 10)
+            taskList.padding(.top, 10)
+            Spacer(minLength: 4)
             addField
-            Spacer(minLength: 8)
-            footer
+            separator.padding(.top, 8)
+            footer.padding(.top, 10)
         }
     }
 
-    private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
+    private var todayHeader: some View {
+        HStack(alignment: .center, spacing: 8) {
             Text(model.document.title)
-                .font(.system(size: 22, weight: .bold, design: .rounded))
-                .foregroundStyle(Palette.text)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(Color.primary)
                 .lineLimit(1)
-            Spacer(minLength: 12)
-            Text("\(model.doneCount) of \(model.totalCount)")
-                .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .foregroundStyle(Palette.accent)
-        }
-        .animation(Motion.tick, value: model.doneCount)
-    }
 
-    private var progressBar: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.11))
-                Capsule().fill(Palette.accent)
-                    .frame(width: max(0, geo.size.width * CGFloat(model.progressFraction)))
+            Spacer(minLength: 6)
+
+            if model.nowPlaying != nil {
+                Button { model.switchPage(.nowPlaying) } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "music.note")
+                            .font(.system(size: 10.5, weight: .semibold))
+                        Text("Now Playing")
+                            .font(.system(size: 11.5, weight: .medium))
+                    }
+                    .foregroundStyle(Color.primary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                }
+                .buttonStyle(.plain)
+                .liveGlassSurface(cornerRadius: 7)
+                .help("Show the Now Playing card")
+            }
+
+            HStack(spacing: 5) {
+                ProgressRing(fraction: model.progressFraction, size: 13, lineWidth: 2)
+                Text("\(model.doneCount) of \(model.totalCount)")
+                    .font(.system(size: 12, weight: .medium))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .foregroundStyle(Color.secondary)
             }
         }
-        .frame(height: 2.5)
-        .animation(.smooth(duration: 0.25), value: model.progressFraction)
+        .animation(.easeInOut(duration: 0.15), value: model.doneCount)
     }
 
     private var taskList: some View {
         Group {
             if model.document.tasks.isEmpty {
-                Text("No tasks yet — add the first line below.")
-                    .font(.system(size: 13, weight: .regular))
-                    .foregroundStyle(Palette.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 4)
+                HStack(spacing: 8) {
+                    Image(systemName: "checklist")
+                        .foregroundStyle(Color.secondary)
+                    Text("No tasks yet")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Color.secondary)
+                }
+                .frame(height: 30, alignment: .leading)
             } else {
                 ScrollView(.vertical, showsIndicators: false) {
-                    LazyVStack(alignment: .leading, spacing: 1.5) {
+                    LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(Array(model.document.tasks.enumerated()), id: \.element.id) { _, task in
                             taskRow(task)
                                 .transition(.opacity.combined(with: .move(edge: .top)))
                         }
                     }
                 }
-                .frame(height: min(CGFloat(max(model.document.tasks.count, 1)) * 30, 120), alignment: .top)
+                .frame(height: min(CGFloat(max(model.document.tasks.count, 1)) * 30, 120),
+                       alignment: .top)
             }
         }
     }
 
     @ViewBuilder
     private func taskRow(_ task: DocTask) -> some View {
-        HStack(spacing: 10) {
+        let editing = model.editingField == .task(task.id)
+        let hovered = hoveredTaskID == task.id && !editing
+
+        HStack(spacing: 8) {
             Button { model.toggleTask(task) } label: {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    RoundedRectangle(cornerRadius: 4.5, style: .continuous)
                         .fill(task.isDone ? Palette.accent : Color.clear)
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .stroke(task.isDone ? Palette.accent : Color.white.opacity(0.30), lineWidth: 1.3)
+                    RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+                        .stroke(task.isDone ? Color.clear : Color.white.opacity(0.30), lineWidth: 1.2)
                     if task.isDone {
                         Image(systemName: "checkmark")
-                            .font(.system(size: 10, weight: .heavy))
-                            .foregroundStyle(Color.black)
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(Color.white)
                             .transition(.scale(scale: 0.5).combined(with: .opacity))
                     }
                 }
-                .frame(width: 20, height: 20)
+                .frame(width: 16, height: 16)
+                .frame(width: 22, height: 22)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
 
-            if model.editingField == .task(task.id) {
+            if editing {
                 TextField("", text: $model.draftTaskText)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(Palette.text)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Color.primary)
                     .focused($focus, equals: .task(task.id))
                     .onSubmit { model.commitEditing() }
                     .onExitCommand { model.cancelEditing() }
             } else {
                 Text(task.text)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(task.isDone ? Palette.secondary : Palette.text)
-                    .strikethrough(task.isDone, color: Palette.secondary.opacity(0.7))
+                    .font(.system(size: 14, weight: task.isNow ? .medium : .regular))
+                    .foregroundStyle(task.isDone ? Color.secondary : Color.primary)
+                    .strikethrough(task.isDone, color: Color.secondary.opacity(0.7))
                     .lineLimit(1)
                     .contentShape(Rectangle())
                     .onTapGesture { model.beginEditing(.task(task.id)) }
             }
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 6)
 
             if task.isNow && !task.isDone {
-                Text("now")
-                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                Text("NOW")
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .tracking(0.7)
                     .foregroundStyle(Palette.accent)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2.5)
-                    .background(Capsule().stroke(Palette.accent.opacity(0.35), lineWidth: 1))
             }
         }
+        .padding(.horizontal, 8)
         .frame(height: 30)
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
+            .fill(hovered ? Color.white.opacity(0.055) : Color.clear))
         .contentShape(Rectangle())
+        .onHover { inside in
+            if inside { hoveredTaskID = task.id }
+            else if hoveredTaskID == task.id { hoveredTaskID = nil }
+        }
+        .animation(.easeOut(duration: 0.10), value: hovered)
         .animation(Motion.tick, value: task.isDone)
     }
 
@@ -273,43 +323,44 @@ struct ExpandedContent: View {
     private var addField: some View {
         Group {
             if model.editingField == .add {
-                HStack(spacing: 8) {
+                HStack(spacing: 7) {
                     Image(systemName: "plus")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Palette.accent)
-                    TextField("Add a line…", text: $model.newTaskText)
+                    TextField("Add a task…", text: $model.newTaskText)
                         .textFieldStyle(.plain)
-                        .font(.system(size: 14.5, weight: .medium))
-                        .foregroundStyle(Palette.text)
+                        .font(.system(size: 13.5, weight: .regular))
+                        .foregroundStyle(Color.primary)
                         .focused($focus, equals: .add)
                         .onSubmit { model.commitEditing() }
                         .onExitCommand { model.cancelEditing() }
                     Text("return")
-                        .font(.system(size: 10, weight: .medium, design: .rounded))
-                        .foregroundStyle(Palette.secondary)
+                        .font(.system(size: 10))
+                        .foregroundStyle(Color.secondary)
                 }
-                .padding(.horizontal, 12)
-                .frame(height: 36)
-                .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.white.opacity(0.08)))
-                .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(Palette.accent.opacity(0.45), lineWidth: 1))
+                .padding(.horizontal, 10)
+                .frame(height: 30)
+                .liveGlassSurface(cornerRadius: 8)
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(Palette.accent.opacity(0.5), lineWidth: 1))
             } else {
                 Button { model.beginEditing(.add) } label: {
-                    HStack(spacing: 8) {
+                    HStack(spacing: 7) {
                         Image(systemName: "plus")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(Palette.accent)
-                        Text("Add a line…")
-                            .font(.system(size: 14.5, weight: .medium))
-                            .foregroundStyle(Palette.secondary)
+                        Text("Add a task…")
+                            .font(.system(size: 13.5, weight: .regular))
+                            .foregroundStyle(Color.secondary)
                         Spacer(minLength: 0)
                     }
-                    .padding(.horizontal, 12)
-                    .frame(height: 36)
-                    .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.white.opacity(0.055)))
-                    .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(Color.white.opacity(0.09), lineWidth: 1))
+                    .padding(.horizontal, 10)
+                    .frame(height: 30)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .liveGlassSurface(cornerRadius: 8)
+                .onHover { hoveredAdd = $0 }
             }
         }
     }
@@ -317,22 +368,19 @@ struct ExpandedContent: View {
     // MARK: Footer
 
     private var footer: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             focusControl
             Spacer(minLength: 8)
-            Button {
-                model.openDocumentInDefaultApp()
-            } label: {
-                HStack(spacing: 5) {
-                    Text("Open file")
-                    Image(systemName: "arrow.up.right.square")
-                        .font(.system(size: 10, weight: .semibold))
-                }
-                .font(.system(size: 12.5, weight: .medium))
-                .foregroundStyle(Palette.secondary)
+            Button { model.openDocumentInDefaultApp() } label: {
+                Label("Open file", systemImage: "arrow.up.right.square")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Color.secondary)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.borderless)
+            .controlSize(.small)
+            .help("Open the Markdown document")
         }
+        .frame(height: 26)
     }
 
     @ViewBuilder
@@ -340,46 +388,30 @@ struct ExpandedContent: View {
         switch model.timer.phase {
         case .idle:
             Button { model.startFocus() } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: "timer")
-                    Text("Start 25:00 focus")
-                }
-                .font(.system(size: 12.5, weight: .semibold))
-                .foregroundStyle(Palette.accent)
-                .padding(.horizontal, 12)
-                .frame(height: 30)
-                .background(Capsule().fill(Palette.accent.opacity(0.10)))
-                .overlay(Capsule().stroke(Palette.accent.opacity(0.32), lineWidth: 1))
-                .contentShape(Capsule())
+                Label("Focus 25:00", systemImage: "timer")
+                    .font(.system(size: 12, weight: .semibold))
             }
-            .buttonStyle(.plain)
+            .liveGlassButtonStyle(prominent: true)
+            .controlSize(.small)
+            .help("Start a 25 minute focus session")
         case .running, .paused:
-            HStack(spacing: 6) {
+            HStack(spacing: 4) {
                 Button { model.timer.phase == .running ? model.pauseFocus() : model.resumeFocus() } label: {
-                    HStack(spacing: 7) {
-                        Image(systemName: model.timer.phase == .running ? "pause.fill" : "play.fill")
-                        Text(model.timer.displayString)
-                            .monospacedDigit()
-                            .contentTransition(.numericText(countsDown: true))
-                    }
-                    .font(.system(size: 12.5, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Palette.accent)
-                    .padding(.horizontal, 12)
-                    .frame(height: 30)
-                    .background(Capsule().fill(Palette.accent.opacity(0.10)))
-                    .overlay(Capsule().stroke(Palette.accent.opacity(0.32), lineWidth: 1))
-                    .contentShape(Capsule())
+                    Label(model.timer.displayString,
+                          systemImage: model.timer.phase == .running ? "pause.fill" : "play.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .monospacedDigit()
+                        .contentTransition(.numericText(countsDown: true))
                 }
-                .buttonStyle(.plain)
+                .liveGlassButtonStyle()
+                .controlSize(.small)
 
                 Button { model.stopFocus() } label: {
-                    Image(systemName: "stop.fill")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(Palette.secondary)
-                        .frame(width: 26, height: 26)
-                        .background(Circle().fill(Color.white.opacity(0.06)))
+                    Image(systemName: "stop.fill").font(.system(size: 9, weight: .bold))
                 }
-                .buttonStyle(.plain)
+                .liveGlassButtonStyle()
+                .controlSize(.small)
+                .help("Stop focus")
             }
         }
     }
@@ -388,18 +420,18 @@ struct ExpandedContent: View {
 
     private var transientContent: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 14) {
+            HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 26, weight: .semibold))
+                    .font(.system(size: 24, weight: .semibold))
                     .foregroundStyle(Palette.accent)
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(model.transientText ?? "")
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
-                        .foregroundStyle(Palette.text)
+                        .font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(Color.primary)
                     if let sub = model.transientSubtitle {
                         Text(sub)
-                            .font(.system(size: 13, weight: .regular))
-                            .foregroundStyle(Palette.secondary)
+                            .font(.system(size: 13))
+                            .foregroundStyle(Color.secondary)
                             .lineLimit(2)
                     }
                 }
@@ -408,30 +440,160 @@ struct ExpandedContent: View {
 
             Spacer(minLength: 0)
 
-            HStack(spacing: 10) {
-                Button { model.startBreak() } label: {
-                    Text("Start 5:00 break")
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(Palette.accent)
-                        .padding(.horizontal, 14)
-                        .frame(height: 30)
-                        .background(Capsule().fill(Palette.accent.opacity(0.10)))
-                        .overlay(Capsule().stroke(Palette.accent.opacity(0.32), lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-
-                Button { model.dismissTransient() } label: {
-                    Text("Done")
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .foregroundStyle(Palette.text)
-                        .padding(.horizontal, 14)
-                        .frame(height: 30)
-                        .background(Capsule().fill(Color.white.opacity(0.08)))
-                }
-                .buttonStyle(.plain)
-
+            HStack(spacing: 8) {
+                Button("Start 5:00 break") { model.startBreak() }
+                    .liveGlassButtonStyle(prominent: true)
+                    .controlSize(.small)
+                Button("Done") { model.dismissTransient() }
+                    .liveGlassButtonStyle()
+                    .controlSize(.small)
                 Spacer()
             }
         }
+    }
+}
+
+// MARK: - Now Playing page
+
+struct NowPlayingPage: View {
+    @ObservedObject var model: AppModel
+    let info: NowPlaying
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 5) {
+                Image(systemName: "music.note")
+                    .font(.system(size: 10.5, weight: .semibold))
+                Text("NOW PLAYING")
+                    .font(.system(size: 10, weight: .semibold))
+                    .tracking(0.8)
+                Spacer()
+                Button { model.switchPage(.today) } label: {
+                    Label("Today", systemImage: "checklist")
+                        .font(.system(size: 11.5, weight: .medium))
+                }
+                .liveGlassButtonStyle()
+                .controlSize(.small)
+                .help("Back to the checklist")
+            }
+            .foregroundStyle(Color.secondary)
+
+            HStack(alignment: .top, spacing: 14) {
+                artwork
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(info.title)
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(Color.primary)
+                        .lineLimit(1)
+                    if !info.artist.isEmpty {
+                        Text(info.artist)
+                            .font(.system(size: 13))
+                            .foregroundStyle(Color.secondary)
+                            .lineLimit(1)
+                    }
+                    if !info.album.isEmpty {
+                        Text(info.album)
+                            .font(.system(size: 12))
+                            .foregroundStyle(Color.secondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                    Text(info.sourceName)
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(Color.secondary.opacity(0.8))
+                }
+                .frame(height: 80, alignment: .topLeading)
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 8)
+
+            progress
+                .padding(.top, 8)
+
+            playControls
+                .padding(.top, 6)
+        }
+    }
+
+    private var artwork: some View {
+        Group {
+            if let data = info.artworkData, let image = NSImage(data: data) {
+                Image(nsImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+            } else {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(Color.white.opacity(0.07))
+                    Image(systemName: "music.note")
+                        .font(.system(size: 24, weight: .medium))
+                        .foregroundStyle(Color.secondary)
+                }
+            }
+        }
+        .frame(width: 80, height: 80)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .stroke(Color.white.opacity(0.10), lineWidth: 1))
+    }
+
+    private var progress: some View {
+        let now = Date()
+        let elapsed = info.elapsed(at: now)
+        let fraction = info.duration > 0 ? min(1, max(0, elapsed / info.duration)) : 0
+        return VStack(spacing: 3) {
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.13))
+                    Capsule().fill(Palette.accent)
+                        .frame(width: max(2, geo.size.width * CGFloat(fraction)))
+                }
+            }
+            .frame(height: 2.5)
+            HStack {
+                Text(Self.time(elapsed))
+                Spacer()
+                Text(Self.time(info.duration))
+            }
+            .font(.system(size: 10.5, weight: .medium))
+            .monospacedDigit()
+            .foregroundStyle(Color.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private var playControls: some View {
+        if #available(macOS 26.0, *) {
+            GlassEffectContainer(spacing: 14) { transportRow }
+        } else {
+            transportRow
+        }
+    }
+
+    private var transportRow: some View {
+        HStack(spacing: 14) {
+            Spacer()
+            transport("backward.fill", size: 15) { model.media.previous() }
+            transport(info.isPlaying ? "pause.fill" : "play.fill", size: 21) { model.media.togglePlayPause() }
+            transport("forward.fill", size: 15) { model.media.next() }
+            Spacer()
+        }
+    }
+
+    private func transport(_ symbol: String, size: CGFloat, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: size, weight: .semibold))
+                .foregroundStyle(Color.primary)
+                .frame(width: 34, height: 26)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .liveGlassCapsule()
+    }
+
+    private static func time(_ t: TimeInterval) -> String {
+        let s = max(0, Int(t.rounded()))
+        return String(format: "%d:%02d", s / 60, s % 60)
     }
 }

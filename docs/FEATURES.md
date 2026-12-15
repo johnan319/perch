@@ -2,6 +2,8 @@
 
 _Updated 2026-12-16. Companion to [PLAN.md](PLAN.md) and the repository README._
 
+> **Status:** Now Playing is now built (MediaRemoteAdapter source, page switch, compact waveform, Liquid Glass transport controls). The Today page is 520 × 326 pt; the player is 520 × 248 pt. Calendar, battery and the rest below are still roadmap. The UI now uses system accent/SF typography and Liquid Glass on macOS 26+ (`GlassSupport.swift`).
+
 ## 1. What the other apps actually ship
 
 | App | Beyond a checklist / note |
@@ -35,7 +37,7 @@ Rules:
 
 - **Priority** `transient > timer > now playing > today`.
 - The **compact** slot has one leading and one trailing element. The leading stays the `3/7` ring; the trailing is the highest-priority live item (timer `24:59`, music bar, calendar time).
-- The **expanded** page stays one size family: Today = 520 × 316, Now Playing = 520 × 190, transient = 520 × 168. No card ever becomes a window-sized panel.
+- The **expanded** page stays one size family: Today = 520 × 326, Now Playing = 520 × 248, transient = 520 × 180. No card ever becomes a window-sized panel.
 - Switching activity is a small **chip/pill** in the header ("Today · Now Playing · 2"), not a new window. One tap or ⌘1/⌘2.
 - Nothing animates at rest except the data itself (a timer digit, an equaliser). Everything still obeys the motion contract.
 
@@ -65,7 +67,7 @@ Fallback if we don't want to bundle the adapter: ScriptingBridge to Music + Spot
 - If a timer is also running: leading `◐ 3/7`; trailing `24:59` plus a tiny album-art square before it.
 - If music is playing and no timer: leading `◐ 3/7`; trailing `♪ 24:59`-style equaliser glyph (3 bars, only animate while playing). Album art is the leading glyph, optional.
 
-**Expanded Now Playing — 520 × 190**
+**Expanded Now Playing — 520 × 248**
 ```
   ┌──────────────────────────────────────────────────────┐
   │  ████   Song title                         1 of 4    │
@@ -95,7 +97,7 @@ These are the rules I would now enforce in code review (the current v0.1 already
 | row | **30 pt** high, **10** gap, 20 pt checkbox | task / track list |
 | surface | one black shape; **only one inner surface** (the add field) | no card-inside-card-inside-card |
 | radii | top 20 / bottom 28 (island) · 11 (field) · 6 (checkbox) | all continuous curves |
-| max size | Today **520 × 316** · player **520 × 190** · transient **520 × 168** · compact **376 × 38** | no page is taller than 27 % of this screen |
+| max size | Today **520 × 326** · player **520 × 248** · transient **520 × 180** · compact **376 × 38** | no page is taller than 28 % of this screen |
 | breathing | title → bar 9 · bar → list 8 · list → add 12 · add → footer 8 | no touching baselines |
 | density | max 4 visible rows, then scroll; one line per row | never wrap task text |
 

@@ -36,7 +36,7 @@ struct NotchMetrics: Equatable {
     var windowWidth: CGFloat { min(600, screenFrame.width) }
     var windowHeight: CGFloat { 400 }
     var expandedWidth: CGFloat { min(520, windowWidth - 60) }
-    var expandedHeight: CGFloat { 316 }
+    var expandedHeight: CGFloat { 326 }
     var compactSide: CGFloat { 78 }
 
     /// Where the window sits in screen (global, bottom-left origin) coordinates.
@@ -53,6 +53,11 @@ enum IslandPresentation: Equatable {
     case dormant
     case compact
     case expanded
+}
+
+enum IslandPage: Equatable {
+    case today
+    case nowPlaying
 }
 
 struct IslandLayout: Equatable {
@@ -73,7 +78,10 @@ extension AppModel {
                                 height: metrics.notchHeight, topRadius: 10, bottomRadius: 19)
         case .expanded:
             // The completion card is much shorter than the normal expanded page.
-            let height = transientText == nil ? metrics.expandedHeight : 168
+            let height: CGFloat
+            if transientText != nil { height = 180 }
+            else if page == .nowPlaying { height = 248 }
+            else { height = metrics.expandedHeight }
             return IslandLayout(width: metrics.expandedWidth, height: height,
                                 topRadius: 20, bottomRadius: 28)
         }
@@ -113,11 +121,12 @@ enum Motion {
 // MARK: - Palette
 
 enum Palette {
-    static let accent = Color(red: 0.482, green: 0.886, blue: 0.757)
-    static let text = Color(red: 0.933, green: 0.957, blue: 0.980)
-    static let secondary = Color(red: 0.62, green: 0.68, blue: 0.76)
-    static let faint = Color.white.opacity(0.10)
-    static let hairline = Color.white.opacity(0.13)
-    static let rowHover = Color.white.opacity(0.06)
-    static let panel = Color(red: 0.075, green: 0.09, blue: 0.115)
+    /// System accent (the user's chosen accent colour), not a custom brand tint.
+    static let accent = Color.accentColor
+    static let text = Color.primary
+    static let secondary = Color.secondary
+    static let faint = Color.primary.opacity(0.10)
+    static let hairline = Color.primary.opacity(0.13)
+    static let rowHover = Color.primary.opacity(0.06)
+    static let panel = Color.primary.opacity(0.06)
 }

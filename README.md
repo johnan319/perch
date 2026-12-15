@@ -5,7 +5,7 @@ Working prototype — SwiftUI + AppKit, macOS 15+, one plain Markdown file.
 
 ![LiveDoc expanded](docs/screenshots/expanded.png)
 
-[compact](docs/screenshots/compact.png) · [expanded](docs/screenshots/expanded.png) · [focus complete](docs/screenshots/transient.png)
+[compact](docs/screenshots/compact.png) · [expanded](docs/screenshots/expanded.png) · [now playing](docs/screenshots/nowplaying.png) · [focus complete](docs/screenshots/transient.png)
 
 ## What it is
 
@@ -37,15 +37,25 @@ Tests:
 swift test --disable-sandbox
 ```
 
-## What is implemented (v0.1)
+Preview the Now Playing page without real playback (env-gated fixture):
+
+```sh
+LIVEDOC_FAKE_NOWPLAYING=1 LIVEDOC_FAKE_ARTWORK=$PWD/docs/sample-artwork.png ./scripts/run-dev.sh
+```
+
+Now Playing reads through the bundled MediaRemoteAdapter helper (MIT; licence in `Resources/`), because macOS 15.4+ blocks direct MediaRemote metadata.
+
+## What is implemented (v0.2)
 
 - **Notch geometry from AppKit** — reads `NSScreen.safeAreaInsets` and the auxiliary top areas at runtime. On this Mac: **220 × 38 pt** notch in a 1800 × 1169 pt screen at 2×. A top-centre floating pill is the fallback on displays without a notch.
 - **Three island states**
   - `dormant` — exactly the notch silhouette;
   - `compact` — notch width + 156 pt: ring, `3/7`, countdown (`376 × 38 pt`);
-  - `expanded` — `520 × 316 pt` page; the timer-complete card uses a shorter `520 × 168 pt` shape.
+  - `expanded` — Today page `520 × 326 pt`; Now Playing `520 × 248 pt`; the timer-complete card uses a shorter `520 × 180 pt` shape.
 
-  A first pass was 660 × 428 pt. After comparing BoringNotch's opened page (640 × 190 pt, `boringNotch/sizing/matters.swift`) and the Notchable / NotchPad screenshots, that felt like a modal window rather than an island: I cut the page by ~42% (area 282k → 164k pt²), reduced body text to 15 pt and row height to 30 pt.
+  A first pass was 660 × 428 pt. After comparing BoringNotch's opened page (640 × 190 pt, `boringNotch/sizing/matters.swift`) and the Notchable / NotchPad screenshots, that felt like a modal window rather than an island: I cut the page by ~42%, reduced body text to 14–15 pt and row height to 30 pt. The most recent pass added **24 pt horizontal padding** (was 20), 12 pt below the notch and 18 pt at the bottom, plus a native Apple Liquid Glass treatment.
+- **Native macOS look, Liquid Glass** — system SF typography (no rounded display face), the user's system accent colour, secondary-label hierarchy, hover row highlight, hidden separators, native push/glass button styles. On macOS 26+ the primary/secondary buttons use `.glassProminent` / `.glass`, the Now Playing chip, add field and transport controls use `.glassEffect` inside a `GlassEffectContainer`, with a quiet flat fallback on macOS 15. Everything is gated in `GlassSupport.swift`. No glass-on-glass.
+- **Now Playing** — the second activity. A compact waveform (with the progress ring) appears while music plays. Hover opens the Now Playing page: album art, title / artist / album / source, elapsed/duration progress, and translucent back / play-pause / forward controls. A **Now Playing** chip in the Today header switches to the player; **Today** switches back. Starting playback switches the page automatically; stopping resets to Today. Reading uses the bundled **MediaRemoteAdapter** helper because macOS 15.4+ blocks direct MediaRemote metadata; controls use the adapter's `send` command. Polls once every 1.5 s on a utility queue.
 - **Hover intent** — expand after 120 ms, collapse after 300 ms when the pointer leaves; click pins; Esc or click-outside retracts. Re-entering during the delay cancels cleanly.
 - **Checklist** — tick from a real button click; writes only the bracket character at that line (`[ ]` → `[x]`), preserving the rest of the file. Text is editable by clicking it; `+ Add a line…` adds a checklist item. A file + directory watcher reloads external edits (including atomic editor saves).
 - **Focus timer** — 25:00, bound to the active task, pause/resume/stop; survives sleep, quit and relaunch by storing an absolute deadline. On completion, the island expands to a short completion card with **Start 5:00 break** and **Done**; it auto-dismisses after 8 s.
@@ -57,7 +67,9 @@ swift test --disable-sandbox
 
 ### Not yet built
 
-Settings window · launch at login · undo stack / conflict prompt · per-task due dates / calendar · daily rollover · URL live fields · macOS 27.3 ActivityKit Live Activity · iOS app · notarized distribution / Sparkle. The plan for these is in [docs/PLAN.md](docs/PLAN.md).
+Settings window · launch at login · undo stack / conflict prompt · per-task due dates / calendar · battery/charging transient · daily rollover · URL live fields · macOS 27.3 ActivityKit Live Activity · iOS app · notarized distribution / Sparkle. The plan for these is in [docs/PLAN.md](docs/PLAN.md) and [docs/FEATURES.md](docs/FEATURES.md).
+
+**Now Playing caveat:** the MediaRemoteAdapter self-test passes and the page was built and reviewed through the env-gated fixture (`LIVEDOC_FAKE_NOWPLAYING=1`). A real live-track read has not yet been verified because no media was playing while building.
 
 ## Architecture (short)
 
@@ -67,14 +79,16 @@ Sources/LiveDoc/
   AppDelegate.swift      status item, menu, document actions, debug states
   AppModel.swift         state machine, editing, timer orchestration
   IslandController.swift NSPanel, hover keyboard policy, global/local mouse monitors
-  IslandView.swift       all SwiftUI content for compact / expanded / transient
+  IslandView.swift       all SwiftUI content for compact / Today / Now Playing / transient
+  NowPlayingModel.swift  MediaRemoteAdapter polling, JSON decode, transport controls
+  GlassSupport.swift     Liquid Glass modifiers with macOS 15 fallback
   IslandShape.swift      animatable notch ↔ island path
   Types.swift            notch metrics, layouts, Motion tokens, Palette
   DocumentStore.swift    Markdown checklist store, minimal source-range writes, watcher
   FocusTimer.swift       persistent absolute-deadline timer
   GlobalHotKey.swift     Carbon ⌃⌥Space registration
   DebugLog.swift         opt-in file logging via LIVEDOC_LOG
-Tests/LiveDocTests/      parser, store and shape tests (8, all passing)
+Tests/LiveDocTests/      parser, store, shape and Now Playing JSON tests (11, all passing)
 ```
 
 ### The motion contract as built
@@ -93,8 +107,9 @@ Tests/LiveDocTests/      parser, store and shape tests (8, all passing)
 
 ## Verification notes (macOS 27.3, 2026-12-16)
 
-- 8 unit tests pass (`swift test --disable-sandbox`).
-- Manual: hover expand → real CGEvent click on a checkbox writes the file and updates the count → Esc collapses; start timer → pointer leaves → compact timer countdown keeps ticking → timer ends → short completion card with both buttons; hotkey opens focused add field, typing + Return appends the task and collapses; external `echo >> Today.md` appears live in the island; quitting and relaunching restores a running timer.
+- 11 unit tests pass (`swift test --disable-sandbox`).
+- Manual: hover expand → real CGEvent click on a checkbox writes the file and updates the count → Esc collapses; start timer → pointer leaves → compact timer countdown keeps ticking → timer ends → short completion card with both glass buttons; hotkey opens focused add field, typing + Return appends the task and collapses; external `echo >> Today.md` appears live in the island; quitting and relaunching restores a running timer. Now Playing page was reviewed via the fixture: compact waveform → hover → player controls → Today chip switches pages → Today shows the Now Playing chip.
+- MediaRemoteAdapter's own `test` command returns 0; a direct MediaRemote probe returned nil without media playback, which is the macOS 15.4+ restriction the adapter works around.
 - Screenshots in `docs/screenshots/` were captured from the running app through Computer Use (window screenshots are transparent, composited on white).
 - Product plan / research / sources: [docs/PLAN.md](docs/PLAN.md) · [docs/DECISIONS.md](docs/DECISIONS.md)
 - The rest of the island (music, calendar, battery, design rules): [docs/FEATURES.md](docs/FEATURES.md)

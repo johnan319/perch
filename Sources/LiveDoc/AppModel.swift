@@ -11,6 +11,7 @@ enum EditingField: Hashable {
 final class AppModel: ObservableObject {
     let document: DocumentStore
     let timer: FocusTimer
+    let media: NowPlayingSource
 
     @Published var metrics: NotchMetrics
     @Published var presentation: IslandPresentation = .dormant
@@ -20,15 +21,18 @@ final class AppModel: ObservableObject {
     @Published var draftTaskText = ""
     @Published var transientText: String?
     @Published var transientSubtitle: String?
+    @Published var page: IslandPage = .today
 
     private var quickCapture = false
     private var transientWork: DispatchWorkItem?
+    private var mediaWasPresent = false
     private var cancellables = Set<AnyCancellable>()
 
     init(metrics: NotchMetrics) {
         self.metrics = metrics
         self.document = DocumentStore()
         self.timer = FocusTimer()
+        self.media = NowPlayingSource()
 
         // Forward document changes through the model so every island view observing the model refreshes.
         document.objectWillChange
@@ -38,6 +42,14 @@ final class AppModel: ObservableObject {
         // The countdown ticks on the timer; views observing the model must refresh too.
         timer.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
+        media.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        media.$nowPlaying
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.mediaDidChange() }
             .store(in: &cancellables)
 
         timer.onFinish = { [weak self] in self?.timerDidFinish() }
@@ -60,7 +72,13 @@ final class AppModel: ObservableObject {
     var totalCount: Int { document.tasks.count }
     var progressFraction: Double { totalCount == 0 ? 0 : Double(doneCount) / Double(totalCount) }
     var hasTasks: Bool { totalCount > 0 }
-    var basePresentation: IslandPresentation { timer.phase == .running ? .compact : .dormant }
+    var basePresentation: IslandPresentation {
+        (timer.phase != .idle || (media.nowPlaying?.isPlaying ?? false)) ? .compact : .dormant
+    }
+
+    var nowPlaying: NowPlaying? { media.nowPlaying }
+
+    private var pageAnimation: Animation { reduceMotion ? Motion.reduced : .easeInOut(duration: 0.16) }
 
     // Reduce Motion switches every state change to a short fade; no overshoot, no scaling.
     private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
@@ -76,6 +94,23 @@ final class AppModel: ObservableObject {
         guard target != presentation else { return }
         dbg("presentation \(presentation) -> \(target)")
         withAnimation(animation) { presentation = target }
+    }
+
+    private func mediaDidChange() {
+        let present = media.nowPlaying != nil
+        if present && !mediaWasPresent {
+            withAnimation(pageAnimation) { page = .nowPlaying }
+        } else if !present && page == .nowPlaying {
+            withAnimation(pageAnimation) { page = .today }
+        }
+        mediaWasPresent = present
+        syncBasePresentation()
+    }
+
+    func switchPage(_ target: IslandPage) {
+        guard target != page else { return }
+        if target == .nowPlaying && media.nowPlaying == nil { return }
+        withAnimation(pageAnimation) { page = target }
     }
 
     func expand(pinned: Bool) {
@@ -162,6 +197,7 @@ final class AppModel: ObservableObject {
 
     /// From the menu or the global hotkey: expand and open the add field.
     func quickCaptureNow() {
+        if page != .today { page = .today }
         quickCapture = true
         isPinned = true
         if presentation != .expanded { setPresentation(.expanded, animation: animOpen) }
@@ -187,7 +223,7 @@ final class AppModel: ObservableObject {
         transientWork?.cancel(); transientWork = nil
         transientText = nil; transientSubtitle = nil
         isPinned = false
-        setPresentation(.dormant, animation: animClose)
+        setPresentation(basePresentation, animation: animClose)
     }
 
     private func timerDidFinish() {
