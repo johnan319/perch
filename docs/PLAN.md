@@ -1,6 +1,6 @@
 # LiveDoc — research & build plan
 
-**Date:** 2026-12-16 · **Working folder:** /Users/xenotion/Desktop/livedoc · **Status:** research + plan; v0.1 prototype now built (see the repository README)
+**Date:** 2026-12-16 · **Working folder:** repository root · **Status:** research + plan; v0.1 prototype now built (see the repository README)
 
 > **LiveDoc (working title)** — the page that lives in your MacBook's notch.
 > One plain Markdown file is the source of truth. The island shows its pulse (progress, current task, a focus timer), and hover or click turns it into a small editable page — without switching apps.

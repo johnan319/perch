@@ -2,7 +2,7 @@
 
 _Updated 2026-12-16. Companion to [PLAN.md](PLAN.md) and the repository README._
 
-> **Status:** Now Playing is now built (MediaRemoteAdapter source, page switch, compact waveform, Liquid Glass transport controls). The Today page is 520 × 326 pt; the player is 520 × 248 pt. Calendar, battery and the rest below are still roadmap. The UI now uses system accent/SF typography and Liquid Glass on macOS 26+ (`GlassSupport.swift`).
+> **Status:** v0.4 — Today, Now Playing, the Next Event page and the battery transient are built. The Today page is 520 × 326 pt; Now Playing and Next Event are 520 × 248 pt. The UI uses system accent/SF typography and Liquid Glass on macOS 26+ (`GlassSupport.swift`). The rest below (clipboard, file shelf, HUDs, and so on) is still roadmap.
 
 ## 1. What the other apps actually ship
 

@@ -58,6 +58,7 @@ enum IslandPresentation: Equatable {
 enum IslandPage: Equatable {
     case today
     case nowPlaying
+    case calendar
 }
 
 struct IslandLayout: Equatable {
@@ -80,7 +81,7 @@ extension AppModel {
             // The completion card is much shorter than the normal expanded page.
             let height: CGFloat
             if transientText != nil { height = 180 }
-            else if page == .nowPlaying { height = 248 }
+            else if page == .nowPlaying || page == .calendar { height = 248 }
             else { height = metrics.expandedHeight }
             return IslandLayout(width: metrics.expandedWidth, height: height,
                                 topRadius: 20, bottomRadius: 28)
@@ -103,13 +104,14 @@ extension AppModel {
 
 /// Every timing value in the app comes from here. Starting values are tuned in the phase-0 motion spike.
 enum Motion {
-    /// The island opening: a quick, slightly bouncy spring (equivalent to ~response 0.34, damping 0.82).
-    static let open = Animation.snappy(duration: 0.32, extraBounce: 0.08)
-    /// Retracting is faster and has no bounce.
-    static let close = Animation.smooth(duration: 0.24)
-    /// Content follows the shape, never leads it.
-    static let contentIn = Animation.easeOut(duration: 0.16).delay(0.05)
-    static let contentOut = Animation.easeIn(duration: 0.10)
+    /// The island opening: a calm, slightly bouncy spring. Slowed from 0.32s after the first motion review.
+    static let open = Animation.snappy(duration: 0.40, extraBounce: 0.08)
+    /// Retracting stays a little quicker than opening, with no bounce.
+    static let close = Animation.smooth(duration: 0.30)
+    /// Content rides the same beat as the silhouette: no delayed second act. Hover is immediate,
+    /// so by the time the shape has opened the content has already finished fading in.
+    static let contentIn = Animation.easeOut(duration: 0.20)
+    static let contentOut = Animation.easeIn(duration: 0.12)
     /// Small, tactile confirmations (checkbox, numeric counter).
     static let tick = Animation.snappy(duration: 0.18, extraBounce: 0.15)
     static let gentle = Animation.easeInOut(duration: 0.18)

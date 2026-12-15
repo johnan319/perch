@@ -18,6 +18,21 @@ final class DocumentStore: ObservableObject {
     @Published private(set) var fileURL: URL?
     @Published private(set) var documentText: String = ""
     @Published private(set) var lastError: String?
+    /// A human notice shown in the island after a stale local edit was refused.
+    @Published private(set) var conflictNotice: String?
+
+    private struct EditRecord {
+        let before: String
+        let after: String
+        let actionName: String
+    }
+    private var undoStack: [EditRecord] = []
+    private var redoStack: [EditRecord] = []
+
+    var canUndo: Bool { !undoStack.isEmpty }
+    var canRedo: Bool { !redoStack.isEmpty }
+    var undoActionName: String? { undoStack.last?.actionName }
+    var redoActionName: String? { redoStack.last?.actionName }
 
     private var watcher: DirectoryWatcher?
     private var reloadWork: DispatchWorkItem?
@@ -91,6 +106,8 @@ final class DocumentStore: ObservableObject {
         watcher?.stop()
         fileURL = url
         documentText = ""
+        clearHistory()
+        conflictNotice = nil
         reloadFromDisk(force: true)
         startWatcher(for: url)
         if persist { defaults.set(url.path, forKey: "livedoc.documentPath") }
@@ -106,6 +123,9 @@ final class DocumentStore: ObservableObject {
     private func reloadFromDisk(force: Bool) {
         guard let url = fileURL, let text = try? String(contentsOf: url, encoding: .utf8) else { return }
         if !force && text == documentText { return }
+        // The disk is the source of truth. A reload invalidates any local undo/redo chain so an
+        // old snapshot can never overwrite a change made by another editor.
+        clearHistory()
         documentText = text
         let parsed = DocumentStore.parse(text)
         title = parsed.title
@@ -168,8 +188,31 @@ final class DocumentStore: ObservableObject {
 
     // MARK: Mutating (minimal source-range replacements)
 
-    private func write(_ newText: String) {
-        guard let url = fileURL else { return }
+    private func clearHistory() {
+        undoStack.removeAll()
+        redoStack.removeAll()
+    }
+
+    /// Returns false (and replaces the view with the disk version) if the file changed under us.
+    /// We deliberately do not merge two different edits: the Markdown file is user data, so retrying
+    /// after seeing the latest content is safer than silently clobbering an external change.
+    private func reconcileBeforeMutation() -> Bool {
+        guard let live = readText() else {
+            lastError = "Could not read the document."
+            return false
+        }
+        if live != documentText {
+            reloadFromDisk(force: true)
+            conflictNotice = "The file changed on disk. Reloaded the latest version — try again."
+            return false
+        }
+        conflictNotice = nil
+        return true
+    }
+
+    @discardableResult
+    private func replaceText(_ newText: String) -> Bool {
+        guard let url = fileURL else { return false }
         do {
             try newText.write(to: url, atomically: true, encoding: .utf8)
             documentText = newText
@@ -177,13 +220,63 @@ final class DocumentStore: ObservableObject {
             title = parsed.title
             tasks = parsed.tasks
             lastError = nil
+            conflictNotice = nil
+            return true
         } catch {
             lastError = error.localizedDescription
+            return false
         }
+    }
+
+    /// Perform a user mutation as one undoable step. Callers must first call reconcileBeforeMutation.
+    private func commitMutation(_ newText: String, actionName: String) {
+        let before = documentText
+        guard replaceText(newText) else { return }
+        undoStack.append(EditRecord(before: before, after: newText, actionName: actionName))
+        redoStack.removeAll()
+    }
+
+    func dismissConflictNotice() { conflictNotice = nil }
+
+    /// Screenshot-only seam for the `LIVEDOC_CONFLICT` debug environment variable.
+    func injectDebugConflictNotice() {
+        conflictNotice = "The file changed on disk. Reloaded the latest version — try again."
+    }
+
+    /// Undo a checkbox / text / add operation. If another editor changed the file since that
+    /// operation, the undo is refused and the latest disk content is loaded instead.
+    @discardableResult
+    func undo() -> Bool { performHistory(undo: true) }
+
+    @discardableResult
+    func redo() -> Bool { performHistory(undo: false) }
+
+    private func performHistory(undo: Bool) -> Bool {
+        let record = undo ? undoStack.last : redoStack.last
+        guard let record else { return false }
+        guard let live = readText(), live == documentText else {
+            reloadFromDisk(force: true)
+            conflictNotice = "The file changed on disk. Reloaded the latest version."
+            return false
+        }
+        let expected = undo ? record.after : record.before
+        guard live == expected else {
+            reloadFromDisk(force: true)
+            conflictNotice = "The file changed on disk. Reloaded the latest version."
+            return false
+        }
+
+        if undo { undoStack.removeLast() } else { redoStack.removeLast() }
+        guard replaceText(undo ? record.before : record.after) else { return false }
+        // Keep the record on the opposite stack so the inverse operation is available.
+        if undo { redoStack.append(record) } else { undoStack.append(record) }
+        conflictNotice = nil
+        return true
     }
 
     /// Toggle exactly the bracket character at the task's source line.
     func toggle(id: String) {
+        guard reconcileBeforeMutation() else { return }
         guard let text = readText() else { return }
         let parsed = DocumentStore.parse(text)
         guard let task = parsed.tasks.first(where: { $0.id == id }) else { reloadFromDisk(force: true); return }
@@ -197,22 +290,24 @@ final class DocumentStore: ObservableObject {
         let mutable = NSMutableString(string: line)
         mutable.replaceCharacters(in: m.range(at: 2), with: old == "x" ? " " : "x")
         lines[task.lineIndex] = mutable as String
-        write(lines.joined(separator: "\n"))
+        commitMutation(lines.joined(separator: "\n"), actionName: "Toggle Task")
     }
 
     /// Add a task as a new checklist line at the end of the document.
     func addTask(text: String) {
+        guard reconcileBeforeMutation() else { return }
         let clean = text.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { return }
         var newText = readText() ?? ""
         if newText.isEmpty { newText = "# Today\n" }
         if !newText.hasSuffix("\n") { newText += "\n" }
         newText += "- [ ] \(clean)\n"
-        write(newText)
+        commitMutation(newText, actionName: "Add Task")
     }
 
     /// Replace the text portion of a task, keeping its bullet, checkbox and !now marker.
     func updateText(id: String, text newBody: String) {
+        guard reconcileBeforeMutation() else { return }
         let clean = newBody.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, let text = readText() else { return }
         let parsed = DocumentStore.parse(text)
@@ -227,7 +322,19 @@ final class DocumentStore: ObservableObject {
         let mutable = NSMutableString(string: line)
         mutable.replaceCharacters(in: m.range(at: 3), with: replacement)
         lines[task.lineIndex] = mutable as String
-        write(lines.joined(separator: "\n"))
+        commitMutation(lines.joined(separator: "\n"), actionName: "Edit Task")
+    }
+
+    /// Remove the task's source line. The text around it is untouched; undo restores the line.
+    func deleteTask(id: String) {
+        guard reconcileBeforeMutation() else { return }
+        guard let text = readText() else { return }
+        let parsed = DocumentStore.parse(text)
+        guard let task = parsed.tasks.first(where: { $0.id == id }) else { reloadFromDisk(force: true); return }
+        var lines = text.components(separatedBy: "\n")
+        guard task.lineIndex < lines.count else { return }
+        lines.remove(at: task.lineIndex)
+        commitMutation(lines.joined(separator: "\n"), actionName: "Delete Task")
     }
 }
 

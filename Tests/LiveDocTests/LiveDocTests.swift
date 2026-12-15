@@ -69,6 +69,76 @@ final class DocumentStoreTests: XCTestCase {
         XCTAssertEqual(after, "# Today\n\n- [ ] new !now\n")
     }
 
+    func testDeleteRemovesOnlyThatTaskLine() throws {
+        let original = "# Today\n\n- [ ] one\n- [ ] two\nnote\n"
+        let (url, store) = try temporaryDocument(original)
+        store.deleteTask(id: store.tasks[0].id)
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "# Today\n\n- [ ] two\nnote\n")
+        XCTAssertEqual(store.tasks.map(\.text), ["two"])
+        XCTAssertEqual(store.undoActionName, "Delete Task")
+        XCTAssertTrue(store.undo())
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), original)
+    }
+
+    func testUndoRedoWalksThroughEdits() throws {
+        let original = "# Today\n\n- [ ] one\n- [x] two\n"
+        let (url, store) = try temporaryDocument(original)
+        store.toggle(id: store.tasks[0].id)
+        let afterToggle = try String(contentsOf: url, encoding: .utf8)
+        store.addTask(text: "three")
+        let afterAdd = try String(contentsOf: url, encoding: .utf8)
+
+        XCTAssertTrue(store.canUndo)
+        XCTAssertTrue(store.undo())
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), afterToggle)
+        XCTAssertTrue(store.canRedo)
+        XCTAssertEqual(store.undoActionName, "Toggle Task")
+
+        XCTAssertTrue(store.undo())
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), original)
+        XCTAssertFalse(store.canUndo)
+
+        XCTAssertTrue(store.redo())
+        XCTAssertTrue(store.redo())
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), afterAdd)
+        XCTAssertFalse(store.canRedo)
+    }
+
+    func testUndoIsRefusedAfterExternalChange() throws {
+        let (url, store) = try temporaryDocument("# Today\n\n- [ ] one\n- [x] two\n")
+        store.toggle(id: store.tasks[0].id)
+        let external = "# Today\n\n- [ ] one\n- [x] two\n\n- [ ] from editor\n"
+        try external.write(to: url, atomically: true, encoding: .utf8)
+
+        XCTAssertFalse(store.undo())
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), external)
+        XCTAssertFalse(store.canUndo)
+        XCTAssertNotNil(store.conflictNotice)
+        XCTAssertEqual(store.tasks.last?.text, "from editor")
+    }
+
+    func testMutationReloadsInsteadOfClobberingExternalEdit() throws {
+        let (url, store) = try temporaryDocument("# Today\n\n- [ ] one\n")
+        let external = "# Today\n\n- [ ] one\n- [ ] from editor\n"
+        try external.write(to: url, atomically: true, encoding: .utf8)
+
+        store.toggle(id: store.tasks[0].id)
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), external)
+        XCTAssertNotNil(store.conflictNotice)
+        XCTAssertEqual(store.tasks.map(\.text), ["one", "from editor"])
+
+        // After seeing the reloaded content, the retried edit is applied and is undoable.
+        store.toggle(id: store.tasks[0].id)
+        XCTAssertTrue(store.tasks[0].isDone)
+        XCTAssertTrue(store.canUndo)
+    }
+
+    func testNoHistoryUndoDoesNotClaimAConflict() throws {
+        let (_, store) = try temporaryDocument("# Today\n\n- [ ] one\n")
+        XCTAssertFalse(store.undo())
+        XCTAssertNil(store.conflictNotice)
+    }
+
     func testIslandShapeSpansItsRect() {
         let shape = IslandShape(topRadius: 24, bottomRadius: 34)
         let rect = CGRect(x: 0, y: 0, width: 660, height: 428)
@@ -104,5 +174,95 @@ final class NowPlayingTests: XCTestCase {
                             elapsedAtFetch: 50, playbackRate: 1, isPlaying: true,
                             artworkData: nil, bundleIdentifier: "", fetchedAt: Date())
         XCTAssertEqual(np.elapsed(at: np.fetchedAt.addingTimeInterval(10)), 60, accuracy: 0.01)
+    }
+
+    func testParsesUnavailableTransportCommands() throws {
+        let json = """
+        {"title":"Assignment","duration":90.95,"elapsedTimeNow":1.2,"playbackRate":1,"playing":true,
+         "bundleIdentifier":"com.apple.Music","supportedCommands":[
+           {"id":4,"name":"NextTrack","enabled":false},
+           {"id":5,"name":"PreviousTrack","enabled":true}
+         ]}
+        """
+        let np = try XCTUnwrap(NowPlayingSource.parse(Data(json.utf8)))
+        XCTAssertFalse(np.canNext)
+        XCTAssertTrue(np.canPrevious)
+        XCTAssertEqual(np.sourceName, "Music")
+    }
+}
+
+final class HotKeyChoiceTests: XCTestCase {
+    func testPresetsAreDistinctAndAvailable() {
+        XCTAssertEqual(Set(HotKeyChoice.allCases.map(\.rawValue)).count, HotKeyChoice.allCases.count)
+        XCTAssertEqual(Set(HotKeyChoice.allCases.map(\.displayName)).count, HotKeyChoice.allCases.count)
+        for choice in HotKeyChoice.allCases {
+            XCTAssertNotEqual(choice.carbonModifiers, 0)
+            XCTAssertEqual(choice.keyCode, 49)
+        }
+        XCTAssertEqual(HotKeyChoice.controlOptionSpace.displayName, "⌃⌥Space")
+    }
+}
+
+final class BatteryNoticeTests: XCTestCase {
+    func testChargingNoticeFormatsTimeToFull() {
+        let notice = BatteryNotice(snapshot: BatterySnapshot(level: 34, isPluggedIn: true, isCharging: true,
+                                                             timeToEmpty: nil, timeToFull: 95))
+        XCTAssertEqual(notice.title, "Charging")
+        XCTAssertEqual(notice.subtitle, "34% · 1 hr 35 min to full")
+        XCTAssertEqual(notice.symbolName, "battery.100.bolt")
+    }
+
+    func testUnpluggedNoticeFormatsRemainingTime() {
+        let notice = BatteryNotice(snapshot: BatterySnapshot(level: 34, isPluggedIn: false, isCharging: false,
+                                                             timeToEmpty: 69, timeToFull: nil))
+        XCTAssertEqual(notice.title, "On battery")
+        XCTAssertEqual(notice.subtitle, "34% · 1 hr 9 min remaining")
+        XCTAssertEqual(notice.symbolName, "battery.50")
+    }
+
+    func testPluggedButNotChargingIsStillClear() {
+        let notice = BatteryNotice(snapshot: BatterySnapshot(level: 80, isPluggedIn: true, isCharging: false,
+                                                             timeToEmpty: 120, timeToFull: nil))
+        XCTAssertEqual(notice.title, "Power connected")
+        XCTAssertEqual(notice.subtitle, "80% · plugged in")
+        XCTAssertEqual(notice.symbolName, "battery.100")
+    }
+}
+
+final class CalendarEventTests: XCTestCase {
+    private func event(id: String, startOffset: TimeInterval, duration: TimeInterval, now: Date) -> CalendarEvent {
+        CalendarEvent(id: id, title: id, start: now.addingTimeInterval(startOffset),
+                      end: now.addingTimeInterval(startOffset + duration), isAllDay: false,
+                      location: nil, calendarName: "Work", url: nil)
+    }
+
+    func testCountdownTextCoversRangesAndNow() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let e = event(id: "e", startOffset: 25 * 60, duration: 30 * 60, now: now)
+        XCTAssertEqual(e.countdownText(at: now), "in 25 min")
+        XCTAssertEqual(e.countdownText(at: e.start.addingTimeInterval(-90 * 60)), "in 1 hr 30 min")
+        XCTAssertEqual(e.countdownText(at: e.start.addingTimeInterval(-60 * 60)), "in 1 hr")
+        XCTAssertTrue(e.isHappening(at: e.start.addingTimeInterval(5)))
+        XCTAssertEqual(e.countdownText(at: e.start.addingTimeInterval(5)), "Now")
+    }
+
+    func testPickNextSkipsFinishedAndKeepsSoonest() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let done = event(id: "done", startOffset: -1200, duration: 600, now: now)
+        let later = event(id: "later", startOffset: 7200, duration: 600, now: now)
+        let soon = event(id: "soon", startOffset: 600, duration: 600, now: now)
+        let picked = CalendarModel.pickNext(from: [later, done, soon], now: now)
+        XCTAssertEqual(picked?.id, "soon")
+        XCTAssertNil(CalendarModel.pickNext(from: [done], now: now))
+    }
+
+    func testAllDayRangeAndChipText() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let allDay = CalendarEvent(id: "a", title: "Holiday", start: now, end: now.addingTimeInterval(86400),
+                                   isAllDay: true, location: nil, calendarName: "Home", url: nil)
+        XCTAssertEqual(allDay.timeRangeText, "All day")
+        XCTAssertTrue(allDay.isHappening(at: now.addingTimeInterval(5)))
+        let soon = event(id: "s", startOffset: 10 * 60, duration: 600, now: now)
+        XCTAssertTrue(soon.chipText(at: now).hasPrefix("Next · ") || soon.chipText(at: now).hasPrefix("Tomorrow · "))
     }
 }

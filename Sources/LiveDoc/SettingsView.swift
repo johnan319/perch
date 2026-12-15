@@ -1,0 +1,264 @@
+import SwiftUI
+import AppKit
+
+// MARK: - Settings
+
+struct SettingsView: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var settings: AppSettings
+    let onChooseDocument: () -> Void
+    let onRevealDocument: () -> Void
+
+    var body: some View {
+        Form {
+            Section {
+                HStack(spacing: 13) {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Palette.accent.gradient)
+                        .frame(width: 44, height: 44)
+                        .overlay {
+                            Image(systemName: "checklist")
+                                .font(.system(size: 21, weight: .semibold))
+                                .foregroundStyle(Color.white)
+                        }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("LiveDoc")
+                            .font(.system(size: 19, weight: .semibold))
+                        Text("A living checklist for your notch")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Color.secondary)
+                    }
+                    Spacer()
+                    Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.tertiary)
+                }
+                .padding(.vertical, 2)
+            }
+
+            Section("Document") {
+                LabeledContent("File") {
+                    Text(model.document.fileURL?.lastPathComponent ?? "No document")
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+
+                Text(model.document.fileURL?.path ?? "No document selected")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.secondary)
+                    .lineLimit(2)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+
+                HStack(spacing: 8) {
+                    Button("Choose File…") { onChooseDocument() }
+                    Button("Reveal") { onRevealDocument() }
+                    Spacer()
+                    Button("Open File") { model.openDocumentInDefaultApp() }
+                }
+                .controlSize(.small)
+
+                Text("LiveDoc reads and writes this Markdown file directly. Changes made in another editor appear automatically.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Section("Shortcut") {
+                Picker("Quick capture", selection: $settings.hotKeyChoice) {
+                    ForEach(HotKeyChoice.allCases) { choice in
+                        Text(choice.displayName).tag(choice)
+                    }
+                }
+                if settings.hotKeyRegistrationFailed {
+                    Text("That shortcut is already in use by another app. Choose a different one.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text("Works from any app. Opens LiveDoc with the add-task field ready.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Section("Calendar") {
+                HStack(alignment: .top, spacing: 9) {
+                    Image(systemName: "calendar")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(Palette.accent)
+                        .frame(width: 20)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(model.calendar.statusText)
+                            .font(.system(size: 13))
+                        if let event = model.calendar.nextEvent {
+                            Text("\(event.title) · \(event.dayLineText)")
+                                .font(.system(size: 11))
+                                .foregroundStyle(Color.secondary)
+                                .lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    if let action = model.calendar.actionTitle {
+                        Button(action) { model.calendar.performPrimaryAction() }
+                            .controlSize(.small)
+                    }
+                }
+                if let error = model.calendar.errorMessage {
+                    Text(error)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text("Shows the next event in the next 24 hours on Today. Read-only and on-device.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Section("General") {
+                Toggle("Open at login", isOn: Binding(
+                    get: { settings.launchAtLogin },
+                    set: { settings.setLaunchAtLogin($0) }
+                ))
+                if let message = settings.loginItemMessage {
+                    Text(message)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            Section("Lock Screen") {
+                Toggle("Now Playing on the Lock Screen", isOn: $settings.lockScreenMusic)
+                Text("Shows a music card above the macOS Lock Screen while a track is active. This uses a private window layer and may break after a macOS update.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Section {
+                HStack {
+                    Text("Hover the notch to open. Esc or clicking away closes it.")
+                    Spacer()
+                }
+                .font(.system(size: 11))
+                .foregroundStyle(Color.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+// MARK: - First-run welcome
+
+struct WelcomeView: View {
+    let hotKeyName: String
+    let onUseDemo: () -> Void
+    let onChooseFile: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer(minLength: 20)
+
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(Palette.accent.gradient)
+                .frame(width: 64, height: 64)
+                .overlay {
+                    Image(systemName: "checklist")
+                        .font(.system(size: 30, weight: .semibold))
+                        .foregroundStyle(Color.white)
+                }
+                .shadow(color: Palette.accent.opacity(0.28), radius: 14, y: 5)
+
+            Text("A living checklist\nfor your notch.")
+                .font(.system(size: 28, weight: .bold))
+                .tracking(-0.4)
+                .padding(.top, 20)
+
+            Text("LiveDoc turns a plain Markdown file into a small surface that rests at the top of your screen.")
+                .font(.system(size: 14))
+                .foregroundStyle(Color.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8)
+
+            VStack(alignment: .leading, spacing: 14) {
+                feature("cursorarrow.motionlines", "Hover or click the notch", "Your Today list appears. Click away and it slips back.")
+                feature("keyboard", "\(hotKeyName) from anywhere", "Quick capture drops a task straight into the file.")
+                feature("doc.text", "Your file stays yours", "Plain Markdown. Edit it in any app you like.")
+            }
+            .padding(.top, 22)
+
+            Spacer(minLength: 20)
+
+            HStack(spacing: 10) {
+                Button("Choose a Markdown File…") { onChooseFile() }
+                    .controlSize(.large)
+                Spacer()
+                Button("Use the Demo Document") { onUseDemo() }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
+            }
+
+            Text("You can change the document and shortcut later in Settings.")
+                .font(.system(size: 11))
+                .foregroundStyle(Color.secondary)
+                .padding(.top, 10)
+        }
+        .padding(.horizontal, 30)
+        .padding(.bottom, 22)
+        .frame(width: 520, height: 500, alignment: .leading)
+    }
+
+    private func feature(_ symbol: String, _ title: String, _ detail: String) -> some View {
+        HStack(alignment: .top, spacing: 11) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(Palette.accent)
+                .frame(width: 22, height: 20)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.system(size: 13, weight: .semibold))
+                Text(detail)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.secondary)
+            }
+        }
+    }
+}
+
+// MARK: - A small utility window owned by the accessory app
+
+final class CompanionWindowController: NSWindowController, NSWindowDelegate {
+    var onClose: (() -> Void)?
+
+    init(title: String, size: NSSize, content: AnyView, welcomeStyle: Bool = false) {
+        var style: NSWindow.StyleMask = welcomeStyle
+            ? [.titled, .closable, .fullSizeContentView]
+            : [.titled, .closable, .miniaturizable, .resizable]
+        if welcomeStyle { style.remove(.resizable) }
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
+                              styleMask: style,
+                              backing: .buffered, defer: false)
+        window.title = title
+        window.isReleasedWhenClosed = false
+        window.isRestorable = false
+        window.center()
+        window.minSize = NSSize(width: min(size.width, 420), height: min(size.height, 440))
+        if welcomeStyle {
+            window.titleVisibility = .hidden
+            window.titlebarAppearsTransparent = true
+            window.isMovableByWindowBackground = true
+        }
+        window.contentView = NSHostingView(rootView: content)
+        window.setContentSize(size)
+        super.init(window: window)
+        window.delegate = self
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    func windowWillClose(_ notification: Notification) {
+        onClose?()
+    }
+}

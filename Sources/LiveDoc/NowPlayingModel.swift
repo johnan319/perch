@@ -14,6 +14,9 @@ struct NowPlaying {
     var artworkData: Data?
     var bundleIdentifier: String
     var fetchedAt: Date
+    /// MediaRemote reports whether the current app can actually service these commands.
+    var canNext: Bool = true
+    var canPrevious: Bool = true
 
     var sourceName: String {
         let id = bundleIdentifier.lowercased()
@@ -172,6 +175,13 @@ final class NowPlayingSource: NSObject, ObservableObject {
         }
 
         let elapsed = dict["elapsedTimeNow"] != nil ? num("elapsedTimeNow") : num("elapsedTime")
+        let commands = dict["supportedCommands"] as? [[String: Any]] ?? []
+        func commandEnabled(_ name: String) -> Bool {
+            guard let command = commands.first(where: { $0["name"] as? String == name }) else { return true }
+            if let b = command["enabled"] as? Bool { return b }
+            if let n = command["enabled"] as? NSNumber { return n.boolValue }
+            return true
+        }
         return NowPlaying(title: title,
                           artist: str("artist"),
                           album: str("album"),
@@ -181,6 +191,8 @@ final class NowPlayingSource: NSObject, ObservableObject {
                           isPlaying: flag("playing"),
                           artworkData: artwork,
                           bundleIdentifier: str("bundleIdentifier"),
-                          fetchedAt: Date())
+                          fetchedAt: Date(),
+                          canNext: commandEnabled("NextTrack"),
+                          canPrevious: commandEnabled("PreviousTrack"))
     }
 }

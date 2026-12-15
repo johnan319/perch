@@ -12,6 +12,8 @@ final class AppModel: ObservableObject {
     let document: DocumentStore
     let timer: FocusTimer
     let media: NowPlayingSource
+    let battery: BatteryMonitor
+    let calendar: CalendarModel
 
     @Published var metrics: NotchMetrics
     @Published var presentation: IslandPresentation = .dormant
@@ -21,10 +23,18 @@ final class AppModel: ObservableObject {
     @Published var draftTaskText = ""
     @Published var transientText: String?
     @Published var transientSubtitle: String?
+    @Published var transientKind: TransientKind?
     @Published var page: IslandPage = .today
+
+    /// Set by LockScreenController while the display is locked. Hover/pointer monitors ignore it.
+    var screenIsLocked = false
+
+    /// Set by AppDelegate so the view can open its companion Settings window.
+    var onSettingsRequested: (() -> Void)?
 
     private var quickCapture = false
     private var transientWork: DispatchWorkItem?
+    private var conflictWork: DispatchWorkItem?
     private var mediaWasPresent = false
     private var cancellables = Set<AnyCancellable>()
 
@@ -33,10 +43,24 @@ final class AppModel: ObservableObject {
         self.document = DocumentStore()
         self.timer = FocusTimer()
         self.media = NowPlayingSource()
+        self.battery = BatteryMonitor()
+        self.calendar = CalendarModel()
 
         // Forward document changes through the model so every island view observing the model refreshes.
         document.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
+        // A conflict notice is a transient event, not a permanent state.
+        document.$conflictNotice
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] notice in
+                self?.conflictWork?.cancel(); self?.conflictWork = nil
+                guard notice != nil else { return }
+                let work = DispatchWorkItem { [weak self] in self?.document.dismissConflictNotice() }
+                self?.conflictWork = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + 6, execute: work)
+            }
             .store(in: &cancellables)
 
         // The countdown ticks on the timer; views observing the model must refresh too.
@@ -52,7 +76,19 @@ final class AppModel: ObservableObject {
             .sink { [weak self] _ in self?.mediaDidChange() }
             .store(in: &cancellables)
 
+        calendar.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        calendar.$nextEvent
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] event in
+                guard let self, event == nil, self.page == .calendar else { return }
+                withAnimation(self.pageAnimation) { self.page = .today }
+            }
+            .store(in: &cancellables)
+
         timer.onFinish = { [weak self] in self?.timerDidFinish() }
+        battery.onPowerChange = { [weak self] snapshot in self?.powerSourceDidChange(snapshot) }
         timer.$phase
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.syncBasePresentation() }
@@ -78,7 +114,7 @@ final class AppModel: ObservableObject {
 
     var nowPlaying: NowPlaying? { media.nowPlaying }
 
-    private var pageAnimation: Animation { reduceMotion ? Motion.reduced : .easeInOut(duration: 0.16) }
+    private var pageAnimation: Animation { reduceMotion ? Motion.reduced : .easeInOut(duration: 0.18) }
 
     // Reduce Motion switches every state change to a short fade; no overshoot, no scaling.
     private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
@@ -110,6 +146,7 @@ final class AppModel: ObservableObject {
     func switchPage(_ target: IslandPage) {
         guard target != page else { return }
         if target == .nowPlaying && media.nowPlaying == nil { return }
+        if target == .calendar && calendar.nextEvent == nil { return }
         withAnimation(pageAnimation) { page = target }
     }
 
@@ -142,12 +179,27 @@ final class AppModel: ObservableObject {
         withAnimation(animTick) { document.toggle(id: task.id) }
     }
 
+    func deleteTask(_ task: DocTask) {
+        withAnimation(animTick) { document.deleteTask(id: task.id) }
+    }
+
+    // MARK: Undo / redo
+
+    func undoDocumentChange() {
+        withAnimation(animTick) { _ = document.undo() }
+    }
+
+    func redoDocumentChange() {
+        withAnimation(animTick) { _ = document.redo() }
+    }
+
+    func openSettings() { onSettingsRequested?() }
+
     func beginEditing(_ field: EditingField) {
         if field == .add { newTaskText = "" }
         if case .task(let id) = field, let t = document.tasks.first(where: { $0.id == id }) {
             draftTaskText = t.text
         }
-        isPinned = true
         editingField = field
     }
 
@@ -175,17 +227,30 @@ final class AppModel: ObservableObject {
                 guard let self, self.presentation == .expanded, self.editingField == nil else { return }
                 self.collapse()
             }
+        } else {
+            collapseAfterEditingIfPointerOutside()
         }
     }
 
     func cancelEditing() {
         editingField = nil
         quickCapture = false
+        collapseAfterEditingIfPointerOutside()
+    }
+
+    private func collapseAfterEditingIfPointerOutside() {
+        guard presentation == .expanded, editingField == nil, !isPinned, !quickCapture else { return }
+        guard !contains(screenPoint: NSEvent.mouseLocation) else { return }
+        collapse()
     }
 
     func escapePressed() {
         if editingField != nil {
             cancelEditing()
+            return
+        }
+        if document.conflictNotice != nil {
+            document.dismissConflictNotice()
             return
         }
         if transientText != nil {
@@ -201,7 +266,7 @@ final class AppModel: ObservableObject {
         quickCapture = true
         isPinned = true
         if presentation != .expanded { setPresentation(.expanded, animation: animOpen) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.40) { [weak self] in
             guard let self, self.presentation == .expanded, self.editingField == nil else { return }
             self.beginEditing(.add)
         }
@@ -222,6 +287,7 @@ final class AppModel: ObservableObject {
         timer.stop()
         transientWork?.cancel(); transientWork = nil
         transientText = nil; transientSubtitle = nil
+        transientKind = nil
         isPinned = false
         setPresentation(basePresentation, animation: animClose)
     }
@@ -238,6 +304,10 @@ final class AppModel: ObservableObject {
             applyTransientCopy(wasBreak: wasBreak)
             setPresentation(.expanded, animation: animOpen)
         }
+        dbg("timerDidFinish state text=\(transientText ?? "nil") presentation=\(presentation)")
+        // A timer completion sets several @Published values before changing the presentation.
+        // Nudge SwiftUI once after that batch so the 180-pt completion card is always picked up.
+        DispatchQueue.main.async { [weak self] in self?.objectWillChange.send() }
         let work = DispatchWorkItem { [weak self] in self?.dismissTransient() }
         transientWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 8.0, execute: work)
@@ -245,6 +315,7 @@ final class AppModel: ObservableObject {
 
     private func applyTransientCopy(wasBreak: Bool) {
         transientText = wasBreak ? "Break complete" : "Focus complete"
+        transientKind = wasBreak ? .breakComplete : .focusComplete
         if wasBreak {
             transientSubtitle = "Ready for another round?"
         } else if let next = activeTask?.text {
@@ -258,6 +329,7 @@ final class AppModel: ObservableObject {
         transientWork?.cancel(); transientWork = nil
         transientText = nil
         transientSubtitle = nil
+        transientKind = nil
         isPinned = false
         setPresentation(basePresentation, animation: animClose)
     }
@@ -265,6 +337,7 @@ final class AppModel: ObservableObject {
     func startBreak() {
         transientWork?.cancel(); transientWork = nil
         transientText = nil; transientSubtitle = nil
+        transientKind = nil
         isPinned = false
         timer.start(seconds: 5 * 60, attachedTaskID: nil, isBreak: true)
         setPresentation(.compact, animation: animClose)
@@ -274,6 +347,45 @@ final class AppModel: ObservableObject {
         transientWork?.cancel(); transientWork = nil
         transientText = nil
         transientSubtitle = nil
+        transientKind = nil
+    }
+
+    // MARK: Battery transient
+
+    private func powerSourceDidChange(_ snapshot: BatterySnapshot) {
+        // Never pull a text field out from under the user, and do not replace a focus-complete
+        // message that is already on screen. The monitor keeps the latest state either way.
+        guard editingField == nil, transientText == nil else { return }
+        let notice = BatteryNotice(snapshot: snapshot)
+        transientWork?.cancel(); transientWork = nil
+        isPinned = true
+        if presentation == .expanded {
+            withAnimation(animOpen) { applyBatteryNotice(notice) }
+        } else {
+            applyBatteryNotice(notice)
+            setPresentation(.expanded, animation: animOpen)
+        }
+        DispatchQueue.main.async { [weak self] in self?.objectWillChange.send() }
+        let work = DispatchWorkItem { [weak self] in self?.dismissTransient() }
+        transientWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6.0, execute: work)
+    }
+
+    private func applyBatteryNotice(_ notice: BatteryNotice) {
+        transientText = notice.title
+        transientSubtitle = notice.subtitle
+        transientKind = .battery(notice)
+    }
+
+    /// Screenshot seam for the `LIVEDOC_FAKE_BATTERY` environment variable.
+    func debugBatteryPreview(pluggedIn: Bool) {
+        let level = battery.snapshot?.level ?? 72
+        let snapshot = BatterySnapshot(level: level,
+                                       isPluggedIn: pluggedIn,
+                                       isCharging: pluggedIn,
+                                       timeToEmpty: pluggedIn ? nil : 69,
+                                       timeToFull: pluggedIn ? 42 : nil)
+        powerSourceDidChange(snapshot)
     }
 
     // MARK: Document / file actions
@@ -292,5 +404,11 @@ final class AppModel: ObservableObject {
         var t = Transaction()
         t.disablesAnimations = true
         withTransaction(t) { metrics = m }
+    }
+
+    func openCalendarApp() {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.iCal") {
+            NSWorkspace.shared.open(url)
+        }
     }
 }

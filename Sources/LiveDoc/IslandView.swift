@@ -34,12 +34,12 @@ struct IslandView: View {
             shadowWork?.cancel()
             if newValue == .expanded {
                 let work = DispatchWorkItem {
-                    withAnimation(.easeOut(duration: 0.22)) { shadowVisible = true }
+                    withAnimation(.easeOut(duration: 0.26)) { shadowVisible = true }
                 }
                 shadowWork = work
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.28, execute: work)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.34, execute: work)
             } else {
-                withAnimation(.easeOut(duration: 0.08)) { shadowVisible = false }
+                withAnimation(.easeOut(duration: 0.10)) { shadowVisible = false }
             }
         }
     }
@@ -53,8 +53,8 @@ struct IslandView: View {
             CompactContent(model: model)
                 .frame(width: layout.width, height: layout.height, alignment: .top)
                 .transition(.asymmetric(
-                    insertion: .opacity.animation(.easeOut(duration: 0.14).delay(0.02)),
-                    removal: .opacity.animation(.easeIn(duration: 0.08))
+                    insertion: .opacity.animation(Motion.contentIn),
+                    removal: .opacity.animation(Motion.contentOut)
                 ))
         case .expanded:
             ExpandedContent(model: model)
@@ -65,8 +65,8 @@ struct IslandView: View {
                         .frame(width: layout.width, height: layout.height)
                 }
                 .transition(.asymmetric(
-                    insertion: .opacity.animation(.easeOut(duration: 0.16).delay(0.05)),
-                    removal: .opacity.animation(.easeIn(duration: 0.10))
+                    insertion: .opacity.animation(Motion.contentIn),
+                    removal: .opacity.animation(Motion.contentOut)
                 ))
         }
     }
@@ -78,7 +78,12 @@ struct CompactContent: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        let side = model.metrics.compactSide - 12
+        // The compact silhouette tapers inward by 10 pt at mid-height. Use fixed values rather
+        // than the animatable layout so the departing compact view keeps its real geometry
+        // during the expand transition: 12 pt visible gutter + 10 pt taper = 22 pt.
+        let horizontalInset: CGFloat = 22
+        let compactWidth = model.metrics.notchWidth + model.metrics.compactSide * 2
+        let side = max(0, (compactWidth - model.metrics.notchWidth - horizontalInset * 2) / 2)
         let timerActive = model.timer.phase != .idle
         let hasMusic = model.nowPlaying != nil
         let musicPlaying = model.nowPlaying?.isPlaying ?? false
@@ -120,13 +125,14 @@ struct CompactContent: View {
                     Image(systemName: "waveform")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Palette.accent)
-                        .symbolEffect(.variableColor, options: .repeating,
-                                      isActive: model.nowPlaying?.isPlaying ?? false)
+                    // A static glyph on purpose: the former `.symbolEffect(.variableColor,
+                    // .repeating)` restarted on every 1.5 s Now Playing poll and looked like
+                    // the icon was blinking. Keep the compact music indicator calm.
                 }
             }
             .frame(width: side, alignment: .trailing)
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, horizontalInset)
         .frame(height: model.metrics.notchHeight, alignment: .center)
     }
 }
@@ -188,13 +194,19 @@ struct ExpandedContent: View {
                 transientContent
             } else if model.page == .nowPlaying, let np = model.nowPlaying {
                 NowPlayingPage(model: model, info: np)
+            } else if model.page == .calendar, let event = model.calendar.nextEvent {
+                CalendarEventPage(model: model, event: event)
             } else {
                 todayContent
             }
         }
         .id(model.page)
         .padding(.top, model.metrics.notchHeight + 12)
-        .padding(.horizontal, 24)
+        // The expanded silhouette is 20 pt narrower at mid-height than its bounding box on each
+        // side. Add that back so the real gutter against the curved edge stays 24 pt. Keep this
+        // a constant: reading the animatable layout here made the compact→expanded transition
+        // hold a stale compact view at expanded padding.
+        .padding(.horizontal, 44)
         .padding(.bottom, 18)
         .frame(width: model.metrics.expandedWidth,
                height: model.layout().height, alignment: .top)
@@ -221,51 +233,112 @@ struct ExpandedContent: View {
     private var todayContent: some View {
         VStack(alignment: .leading, spacing: 0) {
             todayHeader
-            separator.padding(.top, 10)
-            taskList.padding(.top, 10)
+            separator.padding(.top, 6)
+            taskList.padding(.top, 8)
             Spacer(minLength: 4)
             addField
-            separator.padding(.top, 8)
+            separator.padding(.top, 6)
             footer.padding(.top, 10)
         }
     }
 
     private var todayHeader: some View {
-        HStack(alignment: .center, spacing: 8) {
-            Text(model.document.title)
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(Color.primary)
-                .lineLimit(1)
+        Group {
+            if let notice = model.document.conflictNotice {
+                conflictHeader(notice)
+            } else {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .center, spacing: 8) {
+                        Text("TODAY")
+                            .font(.system(size: 10, weight: .semibold))
+                            .tracking(0.8)
+                            .foregroundStyle(Color.secondary)
 
-            Spacer(minLength: 6)
+                        Spacer(minLength: 6)
 
-            if model.nowPlaying != nil {
-                Button { model.switchPage(.nowPlaying) } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "music.note")
-                            .font(.system(size: 10.5, weight: .semibold))
-                        Text("Now Playing")
-                            .font(.system(size: 11.5, weight: .medium))
+                        if model.nowPlaying != nil {
+                            nowPlayingChip
+                        }
+
+                        if let event = model.calendar.nextEvent {
+                            nextEventChip(event)
+                        }
+
+                        HStack(spacing: 5) {
+                            ProgressRing(fraction: model.progressFraction, size: 13, lineWidth: 2)
+                            Text("\(model.doneCount) of \(model.totalCount)")
+                                .font(.system(size: 12, weight: .medium))
+                                .monospacedDigit()
+                                .contentTransition(.numericText())
+                                .foregroundStyle(Color.secondary)
+                        }
                     }
-                    .foregroundStyle(Color.primary)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                }
-                .buttonStyle(.plain)
-                .liveGlassSurface(cornerRadius: 7)
-                .help("Show the Now Playing card")
-            }
+                    .frame(height: 18)
 
-            HStack(spacing: 5) {
-                ProgressRing(fraction: model.progressFraction, size: 13, lineWidth: 2)
-                Text("\(model.doneCount) of \(model.totalCount)")
-                    .font(.system(size: 12, weight: .medium))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .foregroundStyle(Color.secondary)
+                    Text(model.document.title)
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(Color.primary)
+                        .lineLimit(1)
+                }
             }
         }
         .animation(.easeInOut(duration: 0.15), value: model.doneCount)
+        .animation(.easeInOut(duration: 0.15), value: model.document.conflictNotice)
+    }
+
+    private var nowPlayingChip: some View {
+        Button { model.switchPage(.nowPlaying) } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "music.note")
+                    .font(.system(size: 10, weight: .semibold))
+                Text("Now Playing")
+                    .font(.system(size: 11, weight: .medium))
+            }
+            .foregroundStyle(Color.primary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2)
+        }
+        .buttonStyle(.plain)
+        .liveGlassSurface(cornerRadius: 7)
+        .help("Show the Now Playing card")
+    }
+
+    private func nextEventChip(_ event: CalendarEvent) -> some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            Button { model.switchPage(.calendar) } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "calendar")
+                        .font(.system(size: 10, weight: .semibold))
+                    Text(event.chipText(at: context.date))
+                        .font(.system(size: 11, weight: .medium))
+                        .lineLimit(1)
+                }
+                .foregroundStyle(Color.primary)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 2)
+            }
+            .buttonStyle(.plain)
+            .liveGlassSurface(cornerRadius: 7)
+            .help("Show the next calendar event")
+        }
+    }
+
+    private func conflictHeader(_ notice: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.orange)
+            Text(notice)
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundStyle(Color.primary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            Button("OK") { model.document.dismissConflictNotice() }
+                .liveGlassButtonStyle()
+                .controlSize(.small)
+        }
+        .frame(height: 38, alignment: .center)
     }
 
     private var taskList: some View {
@@ -345,6 +418,23 @@ struct ExpandedContent: View {
                     .tracking(0.7)
                     .foregroundStyle(Palette.accent)
             }
+
+            if !editing {
+                Button {
+                    hoveredTaskID = nil
+                    model.deleteTask(task)
+                } label: {
+                    Image(systemName: "trash")
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(Color.secondary)
+                        .frame(width: 18, height: 22)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .opacity(hovered ? 1 : 0.30)
+                .help("Delete task")
+                .accessibilityLabel("Delete \(task.text)")
+            }
         }
         .padding(.horizontal, 8)
         .frame(height: 30)
@@ -354,6 +444,12 @@ struct ExpandedContent: View {
         .onHover { inside in
             if inside { hoveredTaskID = task.id }
             else if hoveredTaskID == task.id { hoveredTaskID = nil }
+        }
+        .contextMenu {
+            Button("Delete Task", role: .destructive) {
+                hoveredTaskID = nil
+                model.deleteTask(task)
+            }
         }
         .animation(.easeOut(duration: 0.10), value: hovered)
         .animation(Motion.tick, value: task.isDone)
@@ -412,6 +508,30 @@ struct ExpandedContent: View {
         HStack(spacing: 8) {
             focusControl
             Spacer(minLength: 8)
+            if model.document.canUndo {
+                Button { model.undoDocumentChange() } label: {
+                    Image(systemName: "arrow.uturn.backward")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Color.secondary)
+                        .frame(width: 22, height: 22)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(model.document.undoActionName.map { "Undo \($0) (⌘Z)" } ?? "Undo (⌘Z)")
+                .accessibilityLabel("Undo")
+            }
+            if model.document.canRedo {
+                Button { model.redoDocumentChange() } label: {
+                    Image(systemName: "arrow.uturn.forward")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(Color.secondary)
+                        .frame(width: 22, height: 22)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(model.document.redoActionName.map { "Redo \($0) (⇧⌘Z)" } ?? "Redo (⇧⌘Z)")
+                .accessibilityLabel("Redo")
+            }
             Button { model.openDocumentInDefaultApp() } label: {
                 Label("Open file", systemImage: "arrow.up.right.square")
                     .font(.system(size: 12, weight: .medium))
@@ -420,6 +540,17 @@ struct ExpandedContent: View {
             .buttonStyle(.borderless)
             .controlSize(.small)
             .help("Open the Markdown document")
+
+            Button { model.openSettings() } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Color.secondary)
+                    .frame(width: 22, height: 22)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("LiveDoc settings")
+            .accessibilityLabel("Settings")
         }
         .frame(height: 26)
     }
@@ -431,8 +562,9 @@ struct ExpandedContent: View {
             Button { model.startFocus() } label: {
                 Label("Focus 25:00", systemImage: "timer")
                     .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Palette.accent)
             }
-            .liveGlassButtonStyle(prominent: true)
+            .liveGlassButtonStyle()
             .controlSize(.small)
             .help("Start a 25 minute focus session")
         case .running, .paused:
@@ -457,14 +589,20 @@ struct ExpandedContent: View {
         }
     }
 
-    // MARK: Transient (timer complete)
+    // MARK: Transient (timer complete or power change)
 
     private var transientContent: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundStyle(Palette.accent)
+                if case .battery(let notice) = model.transientKind {
+                    Image(systemName: notice.symbolName)
+                        .font(.system(size: 24, weight: .semibold))
+                        .foregroundStyle(notice.snapshot.isCharging ? Palette.accent : Color.primary)
+                } else {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 24, weight: .semibold))
+                        .foregroundStyle(Palette.accent)
+                }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(model.transientText ?? "")
                         .font(.system(size: 19, weight: .semibold))
@@ -482,12 +620,18 @@ struct ExpandedContent: View {
             Spacer(minLength: 0)
 
             HStack(spacing: 8) {
-                Button("Start 5:00 break") { model.startBreak() }
-                    .liveGlassButtonStyle(prominent: true)
-                    .controlSize(.small)
-                Button("Done") { model.dismissTransient() }
-                    .liveGlassButtonStyle()
-                    .controlSize(.small)
+                if case .battery = model.transientKind {
+                    Button("Done") { model.dismissTransient() }
+                        .liveGlassButtonStyle(prominent: true)
+                        .controlSize(.small)
+                } else {
+                    Button("Start 5:00 break") { model.startBreak() }
+                        .liveGlassButtonStyle(prominent: true)
+                        .controlSize(.small)
+                    Button("Done") { model.dismissTransient() }
+                        .liveGlassButtonStyle()
+                        .controlSize(.small)
+                }
                 Spacer()
             }
         }
@@ -614,27 +758,109 @@ struct NowPlayingPage: View {
     private var transportRow: some View {
         HStack(spacing: 14) {
             Spacer()
-            transport("backward.fill", size: 15) { model.media.previous() }
+            transport("backward.fill", size: 15, enabled: info.canPrevious) { model.media.previous() }
             transport(info.isPlaying ? "pause.fill" : "play.fill", size: 21) { model.media.togglePlayPause() }
-            transport("forward.fill", size: 15) { model.media.next() }
+            transport("forward.fill", size: 15, enabled: info.canNext) { model.media.next() }
             Spacer()
         }
     }
 
-    private func transport(_ symbol: String, size: CGFloat, action: @escaping () -> Void) -> some View {
+    private func transport(_ symbol: String, size: CGFloat, enabled: Bool = true, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: size, weight: .semibold))
-                .foregroundStyle(Color.primary)
+                .foregroundStyle(enabled ? Color.primary : Color.secondary.opacity(0.35))
                 .frame(width: 34, height: 26)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(!enabled)
         .liveGlassCapsule()
     }
 
     private static func time(_ t: TimeInterval) -> String {
         let s = max(0, Int(t.rounded()))
         return String(format: "%d:%02d", s / 60, s % 60)
+    }
+}
+
+// MARK: - Calendar event page
+
+struct CalendarEventPage: View {
+    @ObservedObject var model: AppModel
+    let event: CalendarEvent
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 5) {
+                Image(systemName: "calendar")
+                    .font(.system(size: 10.5, weight: .semibold))
+                Text("NEXT EVENT")
+                    .font(.system(size: 10, weight: .semibold))
+                    .tracking(0.8)
+                Spacer()
+                Button { model.switchPage(.today) } label: {
+                    Label("Today", systemImage: "checklist")
+                        .font(.system(size: 11.5, weight: .medium))
+                }
+                .liveGlassButtonStyle()
+                .controlSize(.small)
+                .help("Back to the checklist")
+            }
+            .foregroundStyle(Color.secondary)
+
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(event.title)
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(Color.primary)
+                        .lineLimit(2)
+                    Text(event.dayLineText)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Color.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    let happening = event.isHappening(at: context.date)
+                    Text(event.countdownText(at: context.date))
+                        .font(.system(size: 12, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(happening ? Palette.accent : Color.secondary)
+                        .padding(.top, 4)
+                }
+            }
+            .padding(.top, 8)
+
+            HStack(spacing: 12) {
+                if let location = event.location {
+                    Label(location, systemImage: "mappin.and.ellipse")
+                        .lineLimit(1)
+                }
+                Label(event.calendarName, systemImage: "calendar")
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .font(.system(size: 12.5))
+            .foregroundStyle(Color.secondary)
+            .padding(.top, 10)
+
+            Spacer(minLength: 4)
+
+            HStack(spacing: 8) {
+                Text("Read-only from Calendar")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.secondary)
+                Spacer()
+                Button { model.openCalendarApp() } label: {
+                    Label("Open Calendar", systemImage: "arrow.up.right.square")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Color.primary)
+                }
+                .liveGlassButtonStyle()
+                .controlSize(.small)
+                .help("Open the Calendar app")
+            }
+        }
     }
 }

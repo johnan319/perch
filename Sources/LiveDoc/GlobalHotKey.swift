@@ -1,6 +1,32 @@
 import AppKit
 import Carbon.HIToolbox
 
+enum HotKeyChoice: String, CaseIterable, Identifiable {
+    case controlOptionSpace
+    case optionCommandSpace
+    case controlCommandSpace
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .controlOptionSpace: return "⌃⌥Space"
+        case .optionCommandSpace: return "⌥⌘Space"
+        case .controlCommandSpace: return "⌃⌘Space"
+        }
+    }
+
+    var keyCode: UInt32 { UInt32(kVK_Space) }
+
+    var carbonModifiers: UInt32 {
+        switch self {
+        case .controlOptionSpace: return UInt32(controlKey | optionKey)
+        case .optionCommandSpace: return UInt32(optionKey | cmdKey)
+        case .controlCommandSpace: return UInt32(controlKey | cmdKey)
+        }
+    }
+}
+
 /// A Carbon hotkey works from any app without Accessibility permission.
 /// Default: ⌃⌥Space — the only global shortcut in v1.
 final class GlobalHotKey {
@@ -13,7 +39,7 @@ final class GlobalHotKey {
     private var registered = false
 
     @discardableResult
-    func register() -> Bool {
+    func register(keyCode: UInt32 = UInt32(kVK_Space), modifiers: UInt32 = UInt32(controlKey | optionKey)) -> Bool {
         guard !registered else { return true }
 
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard),
@@ -38,8 +64,7 @@ final class GlobalHotKey {
         guard installStatus == noErr else { return false }
 
         let hkID = EventHotKeyID(signature: signature, id: hotKeyID)
-        let mods = UInt32(controlKey) | UInt32(optionKey)
-        let status = RegisterEventHotKey(UInt32(kVK_Space), mods, hkID, GetApplicationEventTarget(), 0, &hotKeyRef)
+        let status = RegisterEventHotKey(keyCode, modifiers, hkID, GetApplicationEventTarget(), 0, &hotKeyRef)
         registered = (status == noErr)
         if !registered {
             NSLog("LiveDoc: RegisterEventHotKey failed ((status))")

@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:livedoc}",
+            "name": "Debug LiveDoc",
+            "target": "LiveDoc",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug LiveDoc"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:livedoc}",
+            "name": "Release LiveDoc",
+            "target": "LiveDoc",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release LiveDoc"
+        }
+    ]
+}

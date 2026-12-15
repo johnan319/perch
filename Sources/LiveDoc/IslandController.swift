@@ -21,7 +21,10 @@ final class IslandPanel: NSPanel {
         isMovable = false
         isMovableByWindowBackground = false
         level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        // One Space at a time: a horizontal Spaces swipe leaves the island behind instead of
+        // dragging it onto every desktop. An explicit open (menu / hotkey) rebuilds the panel
+        // on the active Space because a .nonactivatingPanel ignores moveToActiveSpace.
+        collectionBehavior = [.managed, .fullScreenAuxiliary, .ignoresCycle]
         animationBehavior = .none
         ignoresMouseEvents = true
         acceptsMouseMovedEvents = true
@@ -50,13 +53,8 @@ final class IslandController: NSObject {
     private var localKeyMonitor: Any?
     private var screenObserver: NSObjectProtocol?
 
-    private var hoverOpenWork: DispatchWorkItem?
-    private var hoverCloseWork: DispatchWorkItem?
     private var previousApp: NSRunningApplication?
     private var workspaceObserver: NSObjectProtocol?
-
-    private let hoverOpenDelay: TimeInterval = 0.12
-    private let hoverCloseDelay: TimeInterval = 0.30
 
     init(model: AppModel) {
         self.model = model
@@ -134,8 +132,6 @@ final class IslandController: NSObject {
         // While collapsed the window must be fully click-through: its transparent area is large.
         panel.ignoresMouseEvents = (p != .expanded)
         if p != .expanded {
-            hoverOpenWork?.cancel(); hoverOpenWork = nil
-            hoverCloseWork?.cancel(); hoverCloseWork = nil
             DispatchQueue.main.async { [weak self] in self?.restorePreviousAppIfNeeded() }
         }
     }
@@ -190,6 +186,8 @@ final class IslandController: NSObject {
     }
 
     private func handleGlobal(_ event: NSEvent) {
+        guard !model.screenIsLocked else { return }
+        guard panel.isOnActiveSpace else { return }
         switch event.type {
         case .mouseMoved, .leftMouseDragged:
             pointerMoved()
@@ -209,12 +207,9 @@ final class IslandController: NSObject {
         case .mouseMoved, .leftMouseDragged:
             pointerMoved()
         case .leftMouseDown, .rightMouseDown:
-            if model.presentation == .expanded {
-                if model.contains(screenPoint: NSEvent.mouseLocation) {
-                    model.isPinned = true
-                    hoverCloseWork?.cancel(); hoverCloseWork = nil
-                }
-            }
+            // Clicking inside a hover-opened island no longer pins it: the pointer leaving still
+            // collapses. Pinning is explicit only (click the collapsed notch or use Open LiveDoc).
+            break
         default:
             break
         }
@@ -224,50 +219,36 @@ final class IslandController: NSObject {
 
     private func pointerMoved() {
         guard panel != nil else { return }
+        guard !model.screenIsLocked else { return }
+        guard panel.isOnActiveSpace else { return }
         let inside = model.contains(screenPoint: NSEvent.mouseLocation)
-        if model.presentation == .expanded { dbg("pointerMoved expanded inside=\(inside) loc=\(NSEvent.mouseLocation)") }
-
         if inside {
-            hoverCloseWork?.cancel(); hoverCloseWork = nil
-            if model.presentation != .expanded, hoverOpenWork == nil {
-                let work = DispatchWorkItem { [weak self] in self?.hoverOpen() }
-                hoverOpenWork = work
-                DispatchQueue.main.asyncAfter(deadline: .now() + hoverOpenDelay, execute: work)
+            if model.presentation != .expanded {
+                dbg("hover enter -> expand")
+                model.expand(pinned: false)
             }
         } else {
-            hoverOpenWork?.cancel(); hoverOpenWork = nil
             if model.presentation == .expanded,
                !model.isPinned, model.editingField == nil, model.transientText == nil {
-                scheduleHoverClose()
+                dbg("hover leave -> collapse")
+                model.collapse()
             }
         }
-    }
-
-    private func hoverOpen() {
-        hoverOpenWork = nil
-        guard model.presentation != .expanded else { return }
-        guard model.contains(screenPoint: NSEvent.mouseLocation) else { return }
-        model.expand(pinned: false)
-    }
-
-    private func scheduleHoverClose() {
-        guard hoverCloseWork == nil else { return }
-        let work = DispatchWorkItem { [weak self] in
-            self?.hoverCloseWork = nil
-            guard let self else { return }
-            let stillInside = self.model.contains(screenPoint: NSEvent.mouseLocation)
-            guard !stillInside,
-                  self.model.presentation == .expanded,
-                  !self.model.isPinned,
-                  self.model.editingField == nil,
-                  self.model.transientText == nil else { return }
-            self.model.collapse()
-        }
-        hoverCloseWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + hoverCloseDelay, execute: work)
     }
 
     // MARK: Screen changes
+
+    /// Called only by explicit actions (menu Open, quick capture). A plain hover is deliberately
+    /// ignored on other Spaces; the action makes the panel land on the active Space first.
+    func bringToActiveSpaceIfNeeded() {
+        guard panel != nil, !panel.isOnActiveSpace else { return }
+        dbg("rebuild panel on active Space")
+        panel.orderOut(nil)
+        makePanel()
+        applyPresentation(model.presentation)
+        updateKeyPolicy()
+        panel.orderFrontRegardless()
+    }
 
     private func screenParametersChanged() {
         let m = NotchMetrics.current()
