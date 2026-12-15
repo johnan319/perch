@@ -2,7 +2,7 @@
 
 _Updated 2026-12-16. Companion to [PLAN.md](PLAN.md) and the repository README._
 
-> **Status:** v0.4 — Today, Now Playing, the Next Event page and the battery transient are built. The Today page is 520 × 326 pt; Now Playing and Next Event are 520 × 248 pt. The UI uses system accent/SF typography and Liquid Glass on macOS 26+ (`GlassSupport.swift`). The rest below (clipboard, file shelf, HUDs, and so on) is still roadmap.
+> **Status:** Today, Now Playing, the Next Event page and the battery transient are built. The Today page is 520 × 326 pt; Now Playing and Next Event are 520 × 248 pt. The UI uses system accent/SF typography and Liquid Glass on macOS 26+ (`GlassSupport.swift`). The rest below (clipboard, file shelf, HUDs, and so on) is still roadmap.
 
 ## 1. What the other apps actually ship
 
@@ -56,7 +56,7 @@ Rules:
 | **P3** | AI coding agents | hooks, sockets, approvals | large | Different product; don't bloat v1 |
 | **P3** | Notes / notes-workspace | — | — | That is NotchPad's territory — we are already the doc |
 
-**Recommended v0.2 scope:** Now Playing + next calendar event + battery/charging. That gives the island its "living" feel without becoming a suite.
+**Recommended next scope:** Now Playing + next calendar event + battery/charging. That gives the island its "living" feel without becoming a suite.
 
 ## 4. Now Playing — concrete design
 
@@ -87,7 +87,7 @@ Fallback if we don't want to bundle the adapter: ScriptingBridge to Music + Spot
 
 ## 5. Spacing / design rules to hold this together
 
-These are the rules I would now enforce in code review (the current v0.1 already follows most of them after the shrink):
+These are the rules I would now enforce in code review (the current prototype already follows most of them after the shrink):
 
 | Token | Value | Used for |
 |---|---|---|

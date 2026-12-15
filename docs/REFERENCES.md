@@ -33,7 +33,7 @@ The article compares Droppy, Alcove, NotchNook, The Boring Notch, Atoll and Dyna
 
 ### What we took from it
 
-- Stay closer to **Alcove's restraint** than to Droppy's breadth: our two activities (Today, Now Playing) are enough for v0.2.
+- Stay closer to **Alcove's restraint** than to Droppy's breadth: our two activities (Today, Now Playing) are enough for now.
 - The credible next additions after this pass are **lyrics**, a **real visualiser** and **Up Next** in the player — not another 40 features.
 - Later: calendar next-event + battery/charging as light live activities (already in [FEATURES.md](FEATURES.md)).
 

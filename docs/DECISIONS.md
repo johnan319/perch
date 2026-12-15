@@ -2,6 +2,8 @@
 
 Reply with the numbers, or just say "go" for the recommended defaults.
 
+> Public LiveDoc versioning starts at **v0.0.1**. The named sections below are development-pass notes from before the first public release; their old working numbers are intentionally not release versions.
+
 | # | Decision | Recommended default | Your choice |
 |---|---|---|---|
 | 1 | **Definition** — a Markdown file in the notch (checklist + timer + quick add)? If you meant a specific app to clone, name it here: | this definition | |
@@ -14,7 +16,7 @@ Reply with the numbers, or just say "go" for the recommended defaults.
 
 Default path if you say "go": **macOS 15.6+, a Markdown file you choose, an editable island, personal-use first, ActivityKit after v1, working name LiveDoc — start with the Phase 0 spike.**
 
-## v0.3 — product-completion choices
+## Product-completion choices
 
 - **Undo is document-level, not a merge UI.** Toggle, text edit and add push one in-memory snapshot; the footer arrow and ⌘Z undo it. History is cleared whenever the disk is reloaded, and a write attempted against unseen external content is refused until the user retries on the reloaded file. This is intentionally conservative: never overwrite the other editor's bytes.
 - **Settings is one small native window, not a preference tree.** Document actions, three quick-capture presets and `SMAppService` launch-at-login fit in 460 × 640. A full shortcut recorder is deliberately deferred.
@@ -22,7 +24,7 @@ Default path if you say "go": **macOS 15.6+, a Markdown file you choose, an edit
 - **Header hierarchy follows the reference.** Today gets an uppercase `TODAY` module eyebrow; the Now Playing chip stays on the right. Focus is no longer the loudest control: it is a secondary glass button with an accent label, and undo/redo appear only when available.
 - **Unavailable media controls are disabled.** We parse MediaRemote's `supportedCommands`, so a one-track Apple Music library does not present a fake Forward action.
 
-## v0.4 — next activity and the gutter fix
+## Next activity and the gutter fix
 
 - **Padding is measured from the silhouette, not the bounding box.** `IslandShape` tapers 20 pt inward at mid-height in the expanded state (10 pt compact). Breakpoint geometry is now: expanded content uses 44 pt from the box (20 taper + 24 visible), compact uses 22 pt (10 + 12). Using `24` simply meant the visible gutter was ~4 pt — the padding looked absent because it was hidden inside the transparent corner taper.
 - **Calendar asks only from Settings.** The first-run flow does not prompt. The user clicks **Connect Calendar…** in Settings; full EventKit access is read-only, shows the next non-ended event inside a rolling 24 h window, and includes all-day entries. No event writing, notifications, or Calendar replacement.
@@ -30,32 +32,32 @@ Default path if you say "go": **macOS 15.6+, a Markdown file you choose, an edit
 - **Battery transient is event-driven, not a dashboard.** IOKit's power-source notification triggers a 6 s card only when AC connect state flips. It reports level and IOKit time-to-full/time-to-empty; low-battery alerts and a persistent percent widget are deferred.
 - **One transient lane.** Timer completion and battery notices share `transientText/Subtitle/Kind`; timer completion wins if one is already showing. After a state batch SwiftUI needs one more `objectWillChange.send()` for the completion card to appear reliably; this is explicit in `AppModel`.
 
-## v0.4.1 — immediate hover, one beat
+## Immediate hover, one beat
 
 - **Removed hover intent timers.** Hover is immediate in both directions: pointer-in calls `expand` on that mouse-move event; pointer-out collapses on that event when the island is unpinned and not editing/transient. The prior 120 ms enter / 300 ms leave waits were the reason it did not feel automatic. Inside-click pin was also removed: it silently cancelled unhover after every task click. Pin is now explicit (click the collapsed notch, or menu **Open LiveDoc**); Esc and click-outside still retract.
 - **Content no longer trails the shape.** The fade now starts with the transition (0.16 s in, 0.10 s out) instead of waiting another 50 ms after a 120 ms gate. The shape springs themselves stay 0.32 s open / 0.24 s close; the stale second act was what made the motion read as fast then slow.
 - **Verified latency.** `LIVEDOC_LOG` after a real CGEvent hover move: enter→expanded 0.18 ms, leave→dormant 0.34 ms.
 
-## v0.4.2 — slower main spring
+## Slower main spring
 
 - Slowed the open/close motion after direct feedback: open `snappy` 0.32 → 0.40 s (same small bounce), close `smooth` 0.24 → 0.30 s, content fade 0.16 → 0.20 s in / 0.10 → 0.12 s out, page crossfade 0.16 → 0.18 s. Shadow delay follows the longer shape by moving 280 → 340 ms. Hover response has no delay and is unaffected.
 
-## v0.4.3 — per-Space island
+## Per-Space island
 
 - **Swiping Spaces hides the whole island.** The old `canJoinAllSpaces` + `stationary` collection behavior made it follow every desktop. The panel is now `.managed` on one Space at a time; as a result a Space switch naturally leaves it behind. `pointerMoved`/global clicks require `panel.isOnActiveSpace`, so a hidden panel cannot be opened by hover on another Space.
 - **Explicit open re-homes the panel.** `NSWindow.moveToActiveSpace` did not work for a `.nonactivatingPanel`; a direct experiment showed `isOnActiveSpace` stayed false after `orderFrontRegardless` and `makeKey`. `bringToActiveSpaceIfNeeded()` instead rebuilds the panel (same host, model and state) on the active Space at menu Open / quick capture time. That is the only path that moves it; swiping never does.
 - Verified with actual Space changes: window disappeared on another Space, returned with the original Space, hover there was inert, hotkey there rebuilt and showed it, and the hotkey brought it back after returning.
 
-## v0.5.0 — Lock Screen Now Playing (opt-in)
+## Lock Screen Now Playing (opt-in)
 
 - **Separate lock-screen window, not the notch panel.** A 500 × 136 bottom-centred glass music card uses the existing MediaRemote payload: art, title/artist/album, progress and the same transport commands. It is shown only while `isLocked && settings.lockScreenMusic && nowPlaying != nil`, hides on unlock, and the notch hover monitor is suppressed while locked; the island collapses on lock so it cannot come back expanded. Settings has an opt-in **Lock Screen** toggle (default off).
 - **Lock Screen elevation is private.** We create a SkyLight absolute-level space (400, NotificationCentre-at-screen-lock level) and add the panel window to it; no public API lets a third-party app draw on the lock screen. Without the private call it remains a very high-level window (preview-only evidence). This is not App-Store-safe and needs an actual lock/unlock smoke test before claiming done; our environment only verified the `LIVEDOC_FAKE_LOCKED=1` preview (window + layout + controls visible).
 - **Not ActivityKit.** macOS Live Activities go to the menu bar and the Mac doesn't offer the iOS-style third-party lock-screen widget families; that path is explicitly not used.
 
-## v0.5.1 — delete a task
+## Delete a task
 
 - There was no delete control. Added a small **trash** button at the trailing edge of every task row (dim at rest, full on hover) and a right-click **Delete Task** menu. Both delete exactly the task's source line via `DocumentStore.deleteTask`; `commitMutation` records an undo snapshot, so ⌘Z restores it. Deleting the `!now` line naturally re-selects the next active task.
 
-## v0.5.2 — steady compact music glyph
+## Steady compact music glyph
 
 - Removed the repeating `.symbolEffect(.variableColor)` from the compact waveform. The effect re-ran on each `NowPlaying` publish (1.5 s cadence), so it appeared to blink several times. The compact indicator is intentionally a static accent `waveform`; no playback animation is needed at rest.
