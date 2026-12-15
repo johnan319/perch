@@ -15,6 +15,7 @@ if [ -f "Resources/AppIcon.icns" ]; then cp "Resources/AppIcon.icns" "$APP/Conte
 if [ -d "Resources/MediaRemoteAdapter.framework" ]; then ditto "Resources/MediaRemoteAdapter.framework" "$APP/Contents/Resources/MediaRemoteAdapter.framework"; fi
 if [ -f "Resources/mediaremote-adapter.pl" ]; then cp "Resources/mediaremote-adapter.pl" "$APP/Contents/Resources/mediaremote-adapter.pl"; fi
 if [ -f "Resources/MediaRemoteAdapter-LICENSE.txt" ]; then cp "Resources/MediaRemoteAdapter-LICENSE.txt" "$APP/Contents/Resources/MediaRemoteAdapter-LICENSE.txt"; fi
+if [ -f "LICENSE" ]; then cp "LICENSE" "$APP/Contents/Resources/LICENSE.txt"; fi
 codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
 echo "built $APP"
 echo "run: open \"$APP\""

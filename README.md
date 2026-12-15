@@ -38,7 +38,7 @@ Requires macOS 15+ and Xcode / Swift.
 ./scripts/run-dev.sh
 ```
 
-Run tests with `swift test`. Build the icon with `./scripts/build-icon.sh`, or make a release DMG with `./scripts/build-dmg.sh`.
+Run tests with `swift test`. The app icon and the designed DMG background come from editable SVGs: build them with `rsvg-convert` (`brew install librsvg`) via `./scripts/build-icon.sh` and `./scripts/build-dmg.sh`. Building the DMG also needs `python3 -m pip install dmgbuild`.
 
 ## Good to know
 

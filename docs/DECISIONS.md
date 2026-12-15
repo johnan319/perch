@@ -69,3 +69,11 @@ Default path if you say "go": **macOS 15.6+, a Markdown file you choose, an edit
 - The old icon showed a literal `3/7` counter plus page-dot chrome and a borderless top notch; neither age well (the count is arbitrary, and it disappears at 16 px). Replaced the centre with one confident, rounded white check inside a single luminous mint-to-cyan progress arc, on a deeper teal-navy gradient.
 - Kept the top-centre notch cut-out as the Mac signature. Removed the tiny camera dot and page dots. The glyph is now a plain geometric mark that works from 16 px to 1024 px.
 - Added `Resources/AppIcon.svg` plus `scripts/build-icon.sh` (rsvg-convert + iconutil) so the 16→1024 px iconset is reproducible. The Settings header and welcome screen now use the compiled app icon instead of the generic checklist tile.
+
+## DMG design (v0.0.3)
+
+- Replaced the plain `hdiutil` folder image with a designed Finder window built by `dmgbuild` (no Finder/AppleScript automation). A light mint-paper gradient backdrop with a quiet island contour, the LiveDoc wordmark and one clear dotted arrow makes the install gesture obvious.
+- The DMG contains only `LiveDoc.app` and the `/Applications` drag target. Fixed icon centres at (170, 222) and (470, 222) in a 640 × 420 window; `Drag to install` hint; retina `@2x` background; version in the corner; LiveDoc as the volume icon.
+- `Resources/dmg-background.svg` + exported settings live in `scripts/dmg-settings.py`; `scripts/build-dmg.sh` rasterises the background, builds the image, mounts it to check the app, background and volume icon, then writes the SHA-256. LICENSE is now also inside the app bundle.
+
+The finished Finder window: [docs/screenshots/dmg.png](screenshots/dmg.png).
