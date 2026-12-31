@@ -21,10 +21,8 @@ final class IslandPanel: NSPanel {
         isMovable = false
         isMovableByWindowBackground = false
         level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)
-        // One Space at a time: a horizontal Spaces swipe leaves the island behind instead of
-        // dragging it onto every desktop. An explicit open (menu / hotkey) rebuilds the panel
-        // on the active Space because a .nonactivatingPanel ignores moveToActiveSpace.
-        collectionBehavior = [.managed, .fullScreenAuxiliary, .ignoresCycle]
+        // Follow the live document across every Space, desktop and full-screen app.
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         animationBehavior = .none
         ignoresMouseEvents = true
         acceptsMouseMovedEvents = true
@@ -187,7 +185,6 @@ final class IslandController: NSObject {
 
     private func handleGlobal(_ event: NSEvent) {
         guard !model.screenIsLocked else { return }
-        guard panel.isOnActiveSpace else { return }
         switch event.type {
         case .mouseMoved, .leftMouseDragged:
             pointerMoved()
@@ -220,7 +217,6 @@ final class IslandController: NSObject {
     private func pointerMoved() {
         guard panel != nil else { return }
         guard !model.screenIsLocked else { return }
-        guard panel.isOnActiveSpace else { return }
         let inside = model.contains(screenPoint: NSEvent.mouseLocation)
         if inside {
             if model.presentation != .expanded {
@@ -238,15 +234,10 @@ final class IslandController: NSObject {
 
     // MARK: Screen changes
 
-    /// Called only by explicit actions (menu Open, quick capture). A plain hover is deliberately
-    /// ignored on other Spaces; the action makes the panel land on the active Space first.
-    func bringToActiveSpaceIfNeeded() {
-        guard panel != nil, !panel.isOnActiveSpace else { return }
-        dbg("rebuild panel on active Space")
-        panel.orderOut(nil)
-        makePanel()
-        applyPresentation(model.presentation)
-        updateKeyPolicy()
+    /// Called by explicit actions (menu Open, quick capture). The panel already lives on every
+    /// Space, so just make sure it is ordered front before presenting.
+    func bringToFront() {
+        guard panel != nil else { return }
         panel.orderFrontRegardless()
     }
 

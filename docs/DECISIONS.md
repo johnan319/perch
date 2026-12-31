@@ -77,3 +77,7 @@ Default path if you say "go": **macOS 15.6+, a Markdown file you choose, an edit
 - `Resources/dmg-background.svg` + exported settings live in `scripts/dmg-settings.py`; `scripts/build-dmg.sh` rasterises the background, builds the image, mounts it to check the app, background and volume icon, then writes the SHA-256. LICENSE is now also inside the app bundle.
 
 The finished Finder window: [docs/screenshots/perch/dmg.png](screenshots/perch/dmg.png).
+
+## Island follows across Spaces
+
+- **Reversed the per-Space behavior.** The panel now uses `.canJoinAllSpaces` + `.stationary` + `.fullScreenAuxiliary`, so the live document follows across desktops, Spaces and full-screen apps. Hover and click work on the active Space without a per-Space guard; explicit Open / quick capture raises the existing panel rather than rebuilding it.

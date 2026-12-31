@@ -26,7 +26,7 @@ A **Dynamic Island for your MacBook notch**. Perch turns the notch into a live s
 - **Focus timer** — pause, break and completion card; survives sleep and relaunch.
 - **Battery / charging** — a short transient when power changes.
 - **Today checklist** — read and edit your own Markdown file directly. Tick, add, delete, undo, and quick-capture from anywhere.
-- **Space-aware** — the island belongs to the Space you’re on; swiping desktops leaves it behind.
+- **Space-aware** — the island follows you across desktops, Spaces and full-screen apps.
 - No account, database or telemetry.
 
 ## Quick start from source

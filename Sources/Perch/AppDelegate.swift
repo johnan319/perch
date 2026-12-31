@@ -188,12 +188,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     // MARK: Actions
 
     @objc private func openIsland() {
-        island.bringToActiveSpaceIfNeeded()
+        island.bringToFront()
         model.expand(pinned: true)
     }
 
     private func quickCapture() {
-        island.bringToActiveSpaceIfNeeded()
+        island.bringToFront()
         model.quickCaptureNow()
     }
 
