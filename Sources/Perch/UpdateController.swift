@@ -162,15 +162,18 @@ final class UpdateController: ObservableObject {
                 if Self.compareVersions(release.version, self.currentVersion) == .orderedDescending {
                     self.availableRelease = release
                     self.phase = .available(release)
+                    dbg("update check available \(release.version)")
                 } else {
                     self.availableRelease = nil
                     self.phase = .upToDate
+                    dbg("update check up to date \(self.currentVersion)")
                 }
             }
         }.resume()
     }
 
     private func failCheck(_ message: String, previous: UpdatePhase, manual: Bool) {
+        dbg("update check failed: \(message)")
         if manual {
             phase = .failed(message)
             return
@@ -276,6 +279,7 @@ final class UpdateController: ObservableObject {
 
     func installUpdate() {
         guard let release = availableRelease, !isInstalling else { return }
+        dbg("update install start \(release.version)")
         phase = .downloading(release)
         let work = FileManager.default.temporaryDirectory
             .appendingPathComponent("PerchUpdate-\(UUID().uuidString)", isDirectory: true)
@@ -310,18 +314,25 @@ final class UpdateController: ObservableObject {
             }
             DispatchQueue.main.async {
                 self.phase = .verifying(release)
-                DispatchQueue.global(qos: .userInitiated).async {
-                    self.verifyAndStage(release: release, dmgURL: dmgURL)
+                self.fetchExpectedChecksum(for: release) { [weak self] result in
+                    guard let self else { return }
+                    switch result {
+                    case .failure(let error):
+                        self.fail(error.localizedDescription)
+                    case .success(let expected):
+                        DispatchQueue.global(qos: .userInitiated).async {
+                            self.verifyAndStage(release: release, dmgURL: dmgURL, expectedChecksum: expected)
+                        }
+                    }
                 }
             }
         }.resume()
     }
 
-    private func verifyAndStage(release: UpdateRelease, dmgURL: URL) {
+    private func verifyAndStage(release: UpdateRelease, dmgURL: URL, expectedChecksum: String) {
         do {
-            let expected = try fetchExpectedChecksum(for: release)
             let actual = try Self.sha256(of: dmgURL)
-            guard actual == expected else {
+            guard actual == expectedChecksum else {
                 throw UpdateError("Update checksum did not match. Download cancelled.")
             }
 
@@ -387,16 +398,33 @@ final class UpdateController: ObservableObject {
         }
     }
 
-    private func fetchExpectedChecksum(for release: UpdateRelease) throws -> String {
-        if let expected = release.expectedSHA256 { return expected }
+    private func fetchExpectedChecksum(for release: UpdateRelease,
+                                       completion: @escaping (Result<String, Error>) -> Void) {
+        if let expected = release.expectedSHA256 {
+            completion(.success(expected))
+            return
+        }
         guard let checksumURL = release.checksumURL else {
-            throw UpdateError("The release has no SHA-256 checksum file.")
+            completion(.failure(UpdateError("The release has no SHA-256 checksum file.")))
+            return
         }
-        let data = try Data(contentsOf: checksumURL)
-        guard let checksum = Self.parseChecksum(data) else {
-            throw UpdateError("Could not read the release checksum.")
-        }
-        return checksum
+        session.dataTask(with: checksumURL) { data, response, error in
+            DispatchQueue.main.async {
+                if let error {
+                    completion(.failure(UpdateError("Couldn't fetch checksum: \(error.localizedDescription)")))
+                    return
+                }
+                if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                    completion(.failure(UpdateError("Couldn't fetch checksum (HTTP \(http.statusCode)).")))
+                    return
+                }
+                guard let data, let checksum = Self.parseChecksum(data) else {
+                    completion(.failure(UpdateError("Could not read the release checksum.")))
+                    return
+                }
+                completion(.success(checksum))
+            }
+        }.resume()
     }
 
     private func mount(dmgURL: URL, release: UpdateRelease) throws -> URL {
@@ -449,6 +477,7 @@ final class UpdateController: ObservableObject {
     }
 
     private func fail(_ message: String) {
+        dbg("update install failed: \(message)")
         cleanup()
         phase = .failed(message)
     }

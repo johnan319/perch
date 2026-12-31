@@ -27,7 +27,7 @@ final class FocusTimer: ObservableObject {
 
     private var endDate: Date?
     private var ticker: Timer?
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
     /// True when the deadline passed while the app was not running.
     private(set) var expiredWhileClosed = false
     /// Whether the most recently finished session was a break.
@@ -47,8 +47,9 @@ final class FocusTimer: ObservableObject {
         static let isBreak = "perch.timer.isBreak"
     }
 
-    init() {
-        let stored = UserDefaults.standard.integer(forKey: Self.focusMinutesKey)
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        let stored = defaults.integer(forKey: Self.focusMinutesKey)
         if stored > 0 {
             focusMinutes = min(Self.maximumFocusMinutes, max(Self.minimumFocusMinutes, stored))
         }

@@ -50,7 +50,7 @@ Run tests with `swift test`. The app icon and the designed DMG background come f
 
 ## Docs
 
-Feature notes: [docs/FEATURES.md](docs/FEATURES.md) · Decisions: [docs/DECISIONS.md](docs/DECISIONS.md) · Roadmap/research: [docs/PLAN.md](docs/PLAN.md) · Releasing: [docs/RELEASING.md](docs/RELEASING.md)
+Feature notes: [docs/FEATURES.md](docs/FEATURES.md) · Decisions: [docs/DECISIONS.md](docs/DECISIONS.md) · Testing: [docs/TESTING.md](docs/TESTING.md) · Roadmap/research: [docs/PLAN.md](docs/PLAN.md) · Releasing: [docs/RELEASING.md](docs/RELEASING.md)
 
 ## License
 

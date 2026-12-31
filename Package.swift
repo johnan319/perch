@@ -7,6 +7,7 @@ let package = Package(
     products: [.executable(name: "Perch", targets: ["Perch"])],
     targets: [
         .executableTarget(name: "Perch", path: "Sources/Perch"),
-        .testTarget(name: "PerchTests", dependencies: ["Perch"], path: "Tests/PerchTests")
+        .testTarget(name: "PerchTests", dependencies: ["Perch"], path: "Tests/PerchTests"),
+        .testTarget(name: "PerchIntegrationTests", dependencies: ["Perch"], path: "Tests/PerchIntegrationTests")
     ]
 )

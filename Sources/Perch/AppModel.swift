@@ -40,10 +40,14 @@ final class AppModel: ObservableObject {
     private var lastNotifiedUpdateVersion: String?
     private var cancellables = Set<AnyCancellable>()
 
-    init(metrics: NotchMetrics) {
+    init(metrics: NotchMetrics, documentURL: URL? = nil, defaults: UserDefaults = .standard) {
         self.metrics = metrics
-        self.document = DocumentStore()
-        self.timer = FocusTimer()
+        if let documentURL {
+            self.document = DocumentStore(documentURL: documentURL)
+        } else {
+            self.document = DocumentStore()
+        }
+        self.timer = FocusTimer(defaults: defaults)
         self.media = NowPlayingSource()
         self.battery = BatteryMonitor()
         self.calendar = CalendarModel()

@@ -1,0 +1,16 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit-and-integration:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift unit and integration tests
+        run: swift test --disable-sandbox
+      - name: Build app bundle
+        run: ./scripts/build-app.sh --disable-sandbox

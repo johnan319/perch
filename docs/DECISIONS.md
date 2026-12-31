@@ -57,6 +57,11 @@ Default path if you say "go": **macOS 15.6+, a Markdown file you choose, an edit
 - **Lock Screen elevation is private.** We create a SkyLight absolute-level space (400, NotificationCentre-at-screen-lock level) and add the panel window to it; no public API lets a third-party app draw on the lock screen. Without the private call it remains a very high-level window (preview-only evidence). This is not App-Store-safe and needs an actual lock/unlock smoke test before claiming done; our environment only verified the `PERCH_FAKE_LOCKED=1` preview (window + layout + controls visible).
 - **Not ActivityKit.** macOS Live Activities go to the menu bar and the Mac doesn't offer the iOS-style third-party lock-screen widget families; that path is explicitly not used.
 
+## Test architecture
+
+- **Three layers.** `Tests/PerchTests` is the fast pure-logic target; `Tests/PerchIntegrationTests` exercises real file-backed stores, timer persistence, `AppModel` wiring and `UpdateController` over a mock `URLProtocol`; `Tests/E2E` + `scripts/test-e2e.sh` runs live app scenarios against an isolated copy with its own bundle id (`local.perch.e2e`). Scripts `test-unit.sh`, `test-integration.sh`, `test-e2e.sh` and `test-all.sh` wrap the layers, and GitHub Actions runs unit + integration.
+- **Test seams stay in production code paths.** `AppModel` accepts an injected document URL and defaults; `FocusTimer` accepts a defaults suite; `UpdateController` accepts a feed URL and URLSession; E2E uses the existing `PERCH_*` debug env seams and log. No separate test-only app implementation.
+
 ## Configurable focus length
 
 - **Focus session length lives in `FocusTimer` (`perch.focusMinutes`).** Settings → Focus timer uses a 5-minute-step stepper from 5 to 180 minutes; the Today footer button and its tooltip show the preferred duration (`Focus 45:00`). The value persists across launches and applies to the next session, not an already-running timer; breaks remain 5 minutes.
