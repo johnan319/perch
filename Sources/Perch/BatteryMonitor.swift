@@ -66,21 +66,32 @@ final class BatteryMonitor {
     /// Called on the main queue when the power source changes. The snapshot is the new state.
     var onPowerChange: ((BatterySnapshot) -> Void)?
 
-    private var observer: NSObjectProtocol?
+    private var powerSource: CFRunLoopSource?
     private var wakeObserver: NSObjectProtocol?
 
     init() {
         snapshot = Self.read()
-        observer = NotificationCenter.default.addObserver(
-            forName: Notification.Name("com.apple.system.powersources.source"), object: nil, queue: .main
-        ) { [weak self] _ in self?.refresh() }
+        // `com.apple.system.powersources.source` is a distributed notification, not a local
+        // NotificationCenter one. Use IOKit's run-loop source so plug/unplug transitions are
+        // delivered reliably on the main run loop.
+        let context = Unmanaged.passUnretained(self).toOpaque()
+        if let source = IOPSNotificationCreateRunLoopSource({ rawContext in
+            guard let rawContext else { return }
+            let monitor = Unmanaged<BatteryMonitor>.fromOpaque(rawContext).takeUnretainedValue()
+            DispatchQueue.main.async { monitor.refresh() }
+        }, context)?.takeRetainedValue() {
+            powerSource = source
+            CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        }
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in self?.refresh() }
     }
 
     deinit {
-        if let observer { NotificationCenter.default.removeObserver(observer) }
+        if let powerSource {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), powerSource, .commonModes)
+        }
         if let wakeObserver { NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver) }
     }
 
