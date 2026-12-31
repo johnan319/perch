@@ -1,30 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1b3039"/>
-      <stop offset="0.52" stop-color="#0e1c24"/>
-      <stop offset="1" stop-color="#070d13"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7fff8"/>
+      <stop offset="0.48" stop-color="#ccfff1"/>
+      <stop offset="1" stop-color="#7ee8dd"/>
     </linearGradient>
     <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#51e6bd" stop-opacity="0.22"/>
-      <stop offset="0.55" stop-color="#2bb5a6" stop-opacity="0.10"/>
-      <stop offset="1" stop-color="#0e1c24" stop-opacity="0"/>
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.62"/>
+      <stop offset="0.55" stop-color="#a7fff0" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#7ee8dd" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="ring" x1="0.15" y1="0.05" x2="0.8" y2="0.95">
-      <stop offset="0" stop-color="#9dffe0"/>
-      <stop offset="0.45" stop-color="#66efd0"/>
-      <stop offset="1" stop-color="#3acfe5"/>
+    <radialGradient id="warm" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffe7a8" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#ffe7a8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bird" gradientUnits="userSpaceOnUse" x1="220" y1="310" x2="790" y2="720">
+      <stop offset="0" stop-color="#126f6f"/>
+      <stop offset="0.48" stop-color="#0b555e"/>
+      <stop offset="1" stop-color="#073544"/>
+    </linearGradient>
+    <linearGradient id="branch" gradientUnits="userSpaceOnUse" x1="210" y1="680" x2="815" y2="680">
+      <stop offset="0" stop-color="#0b5960"/>
+      <stop offset="0.55" stop-color="#0e6f70"/>
+      <stop offset="1" stop-color="#15958c"/>
     </linearGradient>
     <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.30"/>
-      <stop offset="0.35" stop-color="#ffffff" stop-opacity="0.05"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.82"/>
+      <stop offset="0.35" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#167c78" stop-opacity="0.18"/>
     </linearGradient>
-    <filter id="ringGlow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="22"/>
+    <filter id="birdShadow" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#0b4d4c" flood-opacity="0.22"/>
     </filter>
-    <filter id="checkShadow" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="9" stdDeviation="13" flood-color="#000000" flood-opacity="0.35"/>
+    <filter id="birdGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="30"/>
     </filter>
     <mask id="bodyMask">
       <rect x="64" y="64" width="896" height="896" rx="212" fill="#ffffff"/>
@@ -34,22 +43,36 @@
 
   <g mask="url(#bodyMask)">
     <rect x="64" y="64" width="896" height="896" fill="url(#bg)"/>
+    <circle cx="760" cy="285" r="340" fill="url(#warm)"/>
     <rect x="64" y="64" width="896" height="896" fill="url(#glow)"/>
-    <ellipse cx="512" cy="505" rx="345" ry="345" fill="url(#glow)" opacity="0.8"/>
+    <ellipse cx="512" cy="500" rx="330" ry="330" fill="url(#glow)" opacity="0.65"/>
   </g>
 
   <rect x="67" y="67" width="890" height="890" rx="210" fill="none" stroke="url(#rim)" stroke-width="5" mask="url(#bodyMask)"/>
 
-  <!-- living progress ring -->
-  <circle cx="512" cy="516" r="232" fill="none" stroke="#75f0d2" stroke-opacity="0.45" stroke-width="48" filter="url(#ringGlow)" opacity="0.45"/>
-  <circle cx="512" cy="516" r="232" fill="none" stroke="#72edd0" stroke-opacity="0.17" stroke-width="44"/>
-  <circle cx="512" cy="516" r="232" fill="none" stroke="url(#ring)" stroke-width="44" stroke-linecap="round"
-          stroke-dasharray="1085 1457.7" transform="rotate(-118 512 516)"/>
+  <!-- soft aura behind the bird -->
+  <ellipse cx="512" cy="510" rx="275" ry="235" fill="#ffffff" opacity="0.28" filter="url(#birdGlow)"/>
 
-  <!-- check -->
-  <path d="M 400 521 L 482 600 L 638 427" fill="none" stroke="#F5FBFF" stroke-width="70"
-        stroke-linecap="round" stroke-linejoin="round" filter="url(#checkShadow)"/>
+  <!-- perch branch -->
+  <g filter="url(#birdShadow)">
+    <rect x="205" y="676" width="612" height="24" rx="12" fill="url(#branch)"/>
+    <path d="M 742 676 C 758 636 790 616 824 614 C 814 650 788 674 754 686 Z" fill="#12897f" opacity="0.95"/>
+    <path d="M 760 662 C 782 648 802 638 820 630" fill="none" stroke="#053a42" stroke-opacity="0.35" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Perch bird -->
+  <g filter="url(#birdShadow)">
+    <path d="M 365 560 C 302 588 236 625 176 674 C 246 681 310 668 373 634 Z" fill="url(#bird)"/>
+    <ellipse cx="505" cy="538" rx="204" ry="148" transform="rotate(-12 505 538)" fill="url(#bird)"/>
+    <circle cx="676" cy="404" r="104" fill="url(#bird)"/>
+    <path d="M 758 392 L 852 424 L 762 455 Z" fill="url(#bird)"/>
+    <path d="M 398 512 C 462 463 556 457 616 505 C 579 557 498 594 416 575 C 450 552 473 537 500 525 C 465 529 428 528 398 512 Z"
+          fill="#45d8c0" opacity="0.32"/>
+    <circle cx="704" cy="384" r="23" fill="#e9fff8"/>
+    <circle cx="710" cy="378" r="6" fill="#ffffff"/>
+  </g>
 
   <!-- glass highlight -->
-  <path d="M 100 280 C 160 140 330 88 500 80" fill="none" stroke="#ffffff" stroke-opacity="0.15" stroke-width="12" stroke-linecap="round"/>
+  <path d="M 100 280 C 160 140 330 88 500 80" fill="none" stroke="#ffffff" stroke-opacity="0.48" stroke-width="12" stroke-linecap="round"/>
+  <path d="M 900 840 C 930 760 940 700 936 640" fill="none" stroke="#0d736f" stroke-opacity="0.09" stroke-width="10" stroke-linecap="round"/>
 </svg>

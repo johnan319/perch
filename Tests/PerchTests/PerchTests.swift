@@ -1,6 +1,6 @@
 import XCTest
 import SwiftUI
-@testable import LiveDoc
+@testable import Perch
 
 final class ParserTests: XCTestCase {
     func testParsesHeadingTasksAndNowMarker() {
@@ -36,7 +36,7 @@ final class ParserTests: XCTestCase {
 final class DocumentStoreTests: XCTestCase {
     private func temporaryDocument(_ text: String) throws -> (URL, DocumentStore) {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("livedoc-tests-" + UUID().uuidString)
+            .appendingPathComponent("perch-tests-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let url = dir.appendingPathComponent("Today.md")
         try text.write(to: url, atomically: true, encoding: .utf8)

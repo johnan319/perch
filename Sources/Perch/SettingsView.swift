@@ -15,7 +15,7 @@ struct SettingsView: View {
                 HStack(spacing: 13) {
                     BrandMark(size: 44)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("LiveDoc")
+                        Text("Perch")
                             .font(.system(size: 19, weight: .semibold))
                         Text("A live surface for your notch")
                             .font(.system(size: 12))
@@ -51,7 +51,7 @@ struct SettingsView: View {
                 }
                 .controlSize(.small)
 
-                Text("LiveDoc reads and writes this Markdown file directly. Changes made in another editor appear automatically.")
+                Text("Perch reads and writes this Markdown file directly. Changes made in another editor appear automatically.")
                     .font(.system(size: 11))
                     .foregroundStyle(Color.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -69,7 +69,7 @@ struct SettingsView: View {
                         .foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Text("Works from any app. Opens LiveDoc with the add-task field ready.")
+                Text("Works from any app. Opens Perch with the add-task field ready.")
                     .font(.system(size: 11))
                     .foregroundStyle(Color.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -162,7 +162,7 @@ struct WelcomeView: View {
                 .tracking(-0.4)
                 .padding(.top, 20)
 
-            Text("LiveDoc turns the notch into a living surface for what’s happening now — music, your next event, a focus timer and quick notes.")
+            Text("Perch turns the notch into a living surface for what’s happening now — music, your next event, a focus timer and quick notes.")
                 .font(.system(size: 14))
                 .foregroundStyle(Color.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -223,7 +223,7 @@ private struct BrandMark: View {
                 .resizable()
                 .interpolation(.high)
                 .frame(width: size, height: size)
-                .accessibilityLabel("LiveDoc")
+                .accessibilityLabel("Perch")
         } else {
             RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
                 .fill(Palette.accent.gradient)

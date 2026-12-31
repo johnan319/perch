@@ -51,7 +51,7 @@ final class NowPlayingSource: NSObject, ObservableObject {
     private var isFetching = false
     private let scriptURL: URL?
     private let frameworkURL: URL?
-    private let worker = DispatchQueue(label: "livedoc.nowplaying", qos: .utility)
+    private let worker = DispatchQueue(label: "perch.nowplaying", qos: .utility)
     private var lastFailureLog = Date.distantPast
 
     override init() {
@@ -68,7 +68,7 @@ final class NowPlayingSource: NSObject, ObservableObject {
             frameworkURL = nil
         }
         super.init()
-        if ProcessInfo.processInfo.environment["LIVEDOC_FAKE_NOWPLAYING"] == "1" {
+        if ProcessInfo.processInfo.environment["PERCH_FAKE_NOWPLAYING"] == "1" {
             let fake = Self.fakeNowPlaying()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.nowPlaying = fake }
             return
@@ -138,7 +138,7 @@ final class NowPlayingSource: NSObject, ObservableObject {
 
     private static func fakeNowPlaying() -> NowPlaying {
         var art: Data?
-        if let path = ProcessInfo.processInfo.environment["LIVEDOC_FAKE_ARTWORK"] { art = try? Data(contentsOf: URL(fileURLWithPath: path)) }
+        if let path = ProcessInfo.processInfo.environment["PERCH_FAKE_ARTWORK"] { art = try? Data(contentsOf: URL(fileURLWithPath: path)) }
         return NowPlaying(title: "Green Light", artist: "Lorde", album: "Melodrama",
                           duration: 234, elapsedAtFetch: 54, playbackRate: 1, isPlaying: true,
                           artworkData: art, bundleIdentifier: "com.spotify.client", fetchedAt: Date())

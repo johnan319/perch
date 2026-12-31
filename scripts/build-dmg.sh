@@ -5,9 +5,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Resources/Info.plist)"
-APP="$ROOT/build/LiveDoc.app"
+APP="$ROOT/build/Perch.app"
 DIST="$ROOT/dist"
-OUT="$DIST/LiveDoc-$VERSION.dmg"
+OUT="$DIST/Perch-$VERSION.dmg"
 
 # Build a universal app by default. Extra arguments are forwarded to build-app.sh
 # (for example --disable-sandbox in a restricted CI environment).
@@ -22,8 +22,8 @@ if [[ ! -d "$APP" ]]; then
   exit 1
 fi
 
-ARCHS="$(lipo -archs "$APP/Contents/MacOS/LiveDoc")"
-echo "LiveDoc $VERSION ($ARCHS)"
+ARCHS="$(lipo -archs "$APP/Contents/MacOS/Perch")"
+echo "Perch $VERSION ($ARCHS)"
 if [[ "$ARCHS" != *arm64* || "$ARCHS" != *x86_64* ]]; then
   echo "warning: expected a universal (arm64 + x86_64) app; got: $ARCHS" >&2
 fi
@@ -43,8 +43,8 @@ if ! command -v rsvg-convert >/dev/null 2>&1; then
 fi
 
 mkdir -p "$DIST"
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/livedoc-dmg.XXXXXX")"
-MOUNT="$(mktemp -d "${TMPDIR:-/tmp}/livedoc-mount.XXXXXX")"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/perch-dmg.XXXXXX")"
+MOUNT="$(mktemp -d "${TMPDIR:-/tmp}/perch-mount.XXXXXX")"
 cleanup() {
   hdiutil detach "$MOUNT" >/dev/null 2>&1 || true
   rm -rf "$WORK" "$MOUNT"
@@ -57,26 +57,26 @@ sed "s/__VERSION__/$VERSION/g" Resources/dmg-background.svg > "$WORK/background.
 rsvg-convert -w 640 -h 420 "$WORK/background.svg" -o "$WORK/background.png"
 rsvg-convert -w 1280 -h 840 "$WORK/background.svg" -o "$WORK/background@2x.png"
 
-export LIVEDOC_DMG_ROOT="$ROOT"
-export LIVEDOC_DMG_APP="$APP"
-export LIVEDOC_DMG_BACKGROUND="$WORK/background.png"
-export LIVEDOC_DMG_ICON="$ROOT/Resources/AppIcon.icns"
+export PERCH_DMG_ROOT="$ROOT"
+export PERCH_DMG_APP="$APP"
+export PERCH_DMG_BACKGROUND="$WORK/background.png"
+export PERCH_DMG_ICON="$ROOT/Resources/AppIcon.icns"
 
 echo "Creating $OUT"
 rm -f "$OUT"
-"$DMGBUILD" -s "$ROOT/scripts/dmg-settings.py" "LiveDoc $VERSION" "$OUT"
+"$DMGBUILD" -s "$ROOT/scripts/dmg-settings.py" "Perch $VERSION" "$OUT"
 
 # Verify the image mounts, keeps the drag target, carries the background and a real signed app.
 hdiutil attach "$OUT" -nobrowse -readonly -mountpoint "$MOUNT" >/dev/null
-test -d "$MOUNT/LiveDoc.app"
-test -x "$MOUNT/LiveDoc.app/Contents/MacOS/LiveDoc"
+test -d "$MOUNT/Perch.app"
+test -x "$MOUNT/Perch.app/Contents/MacOS/Perch"
 test "$(readlink "$MOUNT/Applications")" = "/Applications"
 test -f "$MOUNT/.background.tiff" -o -f "$MOUNT/.background.png"
 test -f "$MOUNT/.VolumeIcon.icns"
-codesign --verify --deep --strict "$MOUNT/LiveDoc.app"
+codesign --verify --deep --strict "$MOUNT/Perch.app"
 hdiutil detach "$MOUNT" >/dev/null
 rmdir "$MOUNT"
 
-(cd "$DIST" && shasum -a 256 "LiveDoc-$VERSION.dmg" > "LiveDoc-$VERSION.dmg.sha256")
+(cd "$DIST" && shasum -a 256 "Perch-$VERSION.dmg" > "Perch-$VERSION.dmg.sha256")
 echo "Created $OUT"
-echo "Created $DIST/LiveDoc-$VERSION.dmg.sha256"
+echo "Created $DIST/Perch-$VERSION.dmg.sha256"

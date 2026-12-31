@@ -54,12 +54,12 @@ final class DocumentStore: ObservableObject {
 
     private func loadInitial() {
         let fm = FileManager.default
-        if let override = ProcessInfo.processInfo.environment["LIVEDOC_DATA_DIR"], !override.isEmpty {
+        if let override = ProcessInfo.processInfo.environment["PERCH_DATA_DIR"], !override.isEmpty {
             // Development/sandbox override: always use a document inside this directory.
             createDemoDocument(force: false)
             return
         }
-        if let path = defaults.string(forKey: "livedoc.documentPath"), fm.fileExists(atPath: path) {
+        if let path = defaults.string(forKey: "perch.documentPath"), fm.fileExists(atPath: path) {
             openDocument(URL(fileURLWithPath: path), persist: false)
         } else {
             createDemoDocument(force: false)
@@ -73,7 +73,7 @@ final class DocumentStore: ObservableObject {
         return """
         # \(day.string(from: Date()))
 
-        - [ ] Ship the LiveDoc motion spike !now
+        - [ ] Ship the Perch motion spike !now
         - [ ] Reply to Sam
         - [ ] Sketch the compact state
         - [x] Standup notes
@@ -81,11 +81,11 @@ final class DocumentStore: ObservableObject {
     }
 
     static var dataDirectory: URL {
-        if let override = ProcessInfo.processInfo.environment["LIVEDOC_DATA_DIR"], !override.isEmpty {
+        if let override = ProcessInfo.processInfo.environment["PERCH_DATA_DIR"], !override.isEmpty {
             return URL(fileURLWithPath: override, isDirectory: true)
         }
         return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("LiveDoc", isDirectory: true)
+            .appendingPathComponent("Perch", isDirectory: true)
     }
 
     func createDemoDocument(force: Bool = true) {
@@ -110,7 +110,7 @@ final class DocumentStore: ObservableObject {
         conflictNotice = nil
         reloadFromDisk(force: true)
         startWatcher(for: url)
-        if persist { defaults.set(url.path, forKey: "livedoc.documentPath") }
+        if persist { defaults.set(url.path, forKey: "perch.documentPath") }
     }
 
     // MARK: Reading
@@ -238,7 +238,7 @@ final class DocumentStore: ObservableObject {
 
     func dismissConflictNotice() { conflictNotice = nil }
 
-    /// Screenshot-only seam for the `LIVEDOC_CONFLICT` debug environment variable.
+    /// Screenshot-only seam for the `PERCH_CONFLICT` debug environment variable.
     func injectDebugConflictNotice() {
         conflictNotice = "The file changed on disk. Reloaded the latest version — try again."
     }
@@ -345,7 +345,7 @@ final class DirectoryWatcher {
     private var dirSource: DispatchSourceFileSystemObject?
     private var fileSource: DispatchSourceFileSystemObject?
     private let onChange: () -> Void
-    private let queue = DispatchQueue(label: "livedoc.filewatcher")
+    private let queue = DispatchQueue(label: "perch.filewatcher")
 
     init(onChange: @escaping () -> Void) { self.onChange = onChange }
 

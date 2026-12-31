@@ -208,7 +208,7 @@ final class IslandController: NSObject {
             pointerMoved()
         case .leftMouseDown, .rightMouseDown:
             // Clicking inside a hover-opened island no longer pins it: the pointer leaving still
-            // collapses. Pinning is explicit only (click the collapsed notch or use Open LiveDoc).
+            // collapses. Pinning is explicit only (click the collapsed notch or use Open Perch).
             break
         default:
             break

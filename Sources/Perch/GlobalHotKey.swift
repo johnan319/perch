@@ -67,7 +67,7 @@ final class GlobalHotKey {
         let status = RegisterEventHotKey(keyCode, modifiers, hkID, GetApplicationEventTarget(), 0, &hotKeyRef)
         registered = (status == noErr)
         if !registered {
-            NSLog("LiveDoc: RegisterEventHotKey failed ((status))")
+            NSLog("Perch: RegisterEventHotKey failed ((status))")
         }
         return registered
     }

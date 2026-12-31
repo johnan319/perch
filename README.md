@@ -1,20 +1,20 @@
-<p align="center"><img src="Resources/AppIcon-source.png" width="128" height="128" alt="LiveDoc app icon"></p>
+<p align="center"><img src="Resources/AppIcon-source.png" width="128" height="128" alt="Perch app icon"></p>
 
-# LiveDoc
+# Perch
 
-A **Dynamic Island for your MacBook notch**. LiveDoc turns the notch into a live surface for what’s happening now — music, your next calendar event, a focus timer, battery changes and quick capture. The Markdown checklist is one activity, not the whole app.
+A **Dynamic Island for your MacBook notch**. Perch turns the notch into a live surface for what’s happening now — music, your next calendar event, a focus timer, battery changes and quick capture. The Markdown checklist is one activity, not the whole app.
 
-![LiveDoc expanded](docs/screenshots/expanded.png)
+![Perch expanded](docs/screenshots/expanded.png)
 
 ## Download
 
-[**Download the latest DMG →**](https://github.com/johnan319/livedoc/releases/latest) · macOS 15+ · Universal (Apple silicon + Intel)
+[**Download the latest DMG →**](https://github.com/johnan319/perch/releases/latest) · macOS 15+ · Universal (Apple silicon + Intel)
 
-1. Open the DMG and drag **LiveDoc** to **Applications**.
-2. Launch it. The build is ad hoc-signed and not notarized, so macOS may block the first launch. Right-click **LiveDoc.app → Open**, or run:
+1. Open the DMG and drag **Perch** to **Applications**.
+2. Launch it. The build is ad hoc-signed and not notarized, so macOS may block the first launch. Right-click **Perch.app → Open**, or run:
 
    ```sh
-   xattr -dr com.apple.quarantine /Applications/LiveDoc.app
+   xattr -dr com.apple.quarantine /Applications/Perch.app
    ```
 
 3. Choose a Markdown file, or keep the demo document. Everything stays on your Mac.

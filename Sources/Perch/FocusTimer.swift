@@ -22,12 +22,12 @@ final class FocusTimer: ObservableObject {
     private(set) var lastFinishedWasBreak = false
 
     private enum Key {
-        static let phase = "livedoc.timer.phase"
-        static let endDate = "livedoc.timer.endDate"
-        static let remaining = "livedoc.timer.remaining"
-        static let total = "livedoc.timer.total"
-        static let taskID = "livedoc.timer.taskID"
-        static let isBreak = "livedoc.timer.isBreak"
+        static let phase = "perch.timer.phase"
+        static let endDate = "perch.timer.endDate"
+        static let remaining = "perch.timer.remaining"
+        static let total = "perch.timer.total"
+        static let taskID = "perch.timer.taskID"
+        static let isBreak = "perch.timer.isBreak"
     }
 
     init() { restore() }

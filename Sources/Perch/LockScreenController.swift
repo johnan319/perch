@@ -61,7 +61,7 @@ final class LockScreenController {
         reconcile()
     }
 
-    /// Used by the distributed lock notifications, and by the `LIVEDOC_FAKE_LOCKED` preview seam.
+    /// Used by the distributed lock notifications, and by the `PERCH_FAKE_LOCKED` preview seam.
     func setLocked(_ locked: Bool) {
         guard isLocked != locked else { return }
         isLocked = locked
@@ -132,7 +132,7 @@ final class LockScreenController {
         return false
     }
 
-    /// Screenshot seam for `LIVEDOC_FAKE_LOCKED=1`; does not change the real session lock state.
+    /// Screenshot seam for `PERCH_FAKE_LOCKED=1`; does not change the real session lock state.
     func debugSetLocked(_ locked: Bool) { setLocked(locked) }
 }
 

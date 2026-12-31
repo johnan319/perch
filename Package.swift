@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "LiveDoc",
+    name: "Perch",
     platforms: [.macOS("15.0")],
-    products: [.executable(name: "LiveDoc", targets: ["LiveDoc"])],
+    products: [.executable(name: "Perch", targets: ["Perch"])],
     targets: [
-        .executableTarget(name: "LiveDoc", path: "Sources/LiveDoc"),
-        .testTarget(name: "LiveDocTests", dependencies: ["LiveDoc"], path: "Tests/LiveDocTests")
+        .executableTarget(name: "Perch", path: "Sources/Perch"),
+        .testTarget(name: "PerchTests", dependencies: ["Perch"], path: "Tests/PerchTests")
     ]
 )

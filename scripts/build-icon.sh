@@ -14,7 +14,7 @@ else
   echo "rsvg-convert not found — using the checked-in 1024 px AppIcon-source.png (install librsvg to rasterize AppIcon.svg)." >&2
 fi
 
-ICONSET="$(mktemp -d "${TMPDIR:-/tmp}/livedoc-icon.XXXXXX")/AppIcon.iconset"
+ICONSET="$(mktemp -d "${TMPDIR:-/tmp}/perch-icon.XXXXXX")/AppIcon.iconset"
 mkdir -p "$ICONSET"
 
 emit() {

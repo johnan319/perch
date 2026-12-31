@@ -4,5 +4,5 @@ build/
 DerivedData/
 *.xcuserstate
 .probe/
-LiveDocData/
+PerchData/
 dist/

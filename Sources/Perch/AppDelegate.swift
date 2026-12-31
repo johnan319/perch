@@ -16,7 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     private var detailItem: NSMenuItem?
     private var quickCaptureItem: NSMenuItem?
 
-    private let onboardingKey = "livedoc.didOnboard"
+    private let onboardingKey = "perch.didOnboard"
 
     // MARK: Lifecycle
 
@@ -24,7 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         NSApp.setActivationPolicy(.accessory)
         installMainMenu()
 
-        let hadSavedDocument = UserDefaults.standard.string(forKey: "livedoc.documentPath") != nil
+        let hadSavedDocument = UserDefaults.standard.string(forKey: "perch.documentPath") != nil
         let metrics = NotchMetrics.current()
         model = AppModel(metrics: metrics)
         model.onSettingsRequested = { [weak self] in self?.showSettings() }
@@ -38,7 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         hotKey.action = { [weak self] in self?.quickCapture() }
         registerHotKey(settings.hotKeyChoice)
         hotKeyObserver = NotificationCenter.default.addObserver(
-            forName: .liveDocHotKeyChanged, object: nil, queue: .main
+            forName: .perchHotKeyChanged, object: nil, queue: .main
         ) { [weak self] _ in self?.hotKeyPreferenceChanged() }
 
         applyDebugState()
@@ -46,20 +46,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         if shouldShowWelcome(hadSavedDocument: hadSavedDocument) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in self?.showWelcome() }
         }
-        if ProcessInfo.processInfo.environment["LIVEDOC_SHOW_SETTINGS"] == "1" {
+        if ProcessInfo.processInfo.environment["PERCH_SHOW_SETTINGS"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in self?.showSettings() }
         }
-        if ProcessInfo.processInfo.environment["LIVEDOC_CONFLICT"] == "1" {
+        if ProcessInfo.processInfo.environment["PERCH_CONFLICT"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
                 self?.model.document.injectDebugConflictNotice()
             }
         }
-        if let battery = ProcessInfo.processInfo.environment["LIVEDOC_FAKE_BATTERY"] {
+        if let battery = ProcessInfo.processInfo.environment["PERCH_FAKE_BATTERY"] {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in
                 self?.model.debugBatteryPreview(pluggedIn: battery == "plugged")
             }
         }
-        if let calendar = ProcessInfo.processInfo.environment["LIVEDOC_FAKE_CALENDAR"], !calendar.isEmpty {
+        if let calendar = ProcessInfo.processInfo.environment["PERCH_FAKE_CALENDAR"], !calendar.isEmpty {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in
                 self?.model.calendar.debugInjectPreviewEvent()
                 if calendar == "page" {
@@ -69,7 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                 }
             }
         }
-        if ProcessInfo.processInfo.environment["LIVEDOC_FAKE_LOCKED"] == "1" {
+        if ProcessInfo.processInfo.environment["PERCH_FAKE_LOCKED"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in
                 self?.lockScreen.debugSetLocked(true)
             }
@@ -96,7 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "Quit LiveDoc", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Quit Perch", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         main.addItem(appItem)
 
@@ -130,10 +130,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     private func setupStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = item.button {
-            let image = NSImage(systemSymbolName: "checklist", accessibilityDescription: "LiveDoc")
+            let image = NSImage(systemSymbolName: "checklist", accessibilityDescription: "Perch")
             image?.isTemplate = true
             button.image = image
-            button.toolTip = "LiveDoc"
+            button.toolTip = "Perch"
         }
 
         let menu = NSMenu()
@@ -150,7 +150,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         detailItem = detail
 
         menu.addItem(NSMenuItem.separator())
-        add(menu, "Open LiveDoc", #selector(openIsland))
+        add(menu, "Open Perch", #selector(openIsland))
         quickCaptureItem = add(menu, "Quick capture", #selector(quickCaptureFromMenu))
         menu.addItem(NSMenuItem.separator())
         add(menu, "Settings…", #selector(settingsFromMenu))
@@ -160,7 +160,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         add(menu, "Open document", #selector(openDocument))
         add(menu, "Reveal in Finder", #selector(revealDocument))
         menu.addItem(NSMenuItem.separator())
-        add(menu, "Quit LiveDoc", #selector(quit))
+        add(menu, "Quit Perch", #selector(quit))
 
         item.menu = menu
         statusItem = item
@@ -213,7 +213,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         NSApp.activate(ignoringOtherApps: true)
         let panel = NSOpenPanel()
         panel.title = "Choose a Markdown document"
-        panel.message = "LiveDoc reads and writes this file. Use a Markdown checklist ( - [ ] task )."
+        panel.message = "Perch reads and writes this file. Use a Markdown checklist ( - [ ] task )."
         panel.allowedContentTypes = [.plainText, .text]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
@@ -268,7 +268,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             onRevealDocument: { [weak self] in self?.model.revealDocumentInFinder() }
         )
         let controller = CompanionWindowController(
-            title: "LiveDoc Settings",
+            title: "Perch Settings",
             size: NSSize(width: 460, height: 850),
             content: AnyView(view)
         )
@@ -289,8 +289,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     private func shouldShowWelcome(hadSavedDocument: Bool) -> Bool {
         let env = ProcessInfo.processInfo.environment
-        if env["LIVEDOC_FORCE_ONBOARDING"] == "1" { return true }
-        if env["LIVEDOC_DATA_DIR"] != nil { return false }
+        if env["PERCH_FORCE_ONBOARDING"] == "1" { return true }
+        if env["PERCH_DATA_DIR"] != nil { return false }
         if UserDefaults.standard.bool(forKey: onboardingKey) { return false }
         return !hadSavedDocument
     }
@@ -306,14 +306,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             }
         )
         let controller = CompanionWindowController(
-            title: "Welcome to LiveDoc",
+            title: "Welcome to Perch",
             size: NSSize(width: 520, height: 500),
             content: AnyView(view),
             welcomeStyle: true
         )
         controller.onClose = { [weak self] in
             self?.welcomeWindow = nil
-            UserDefaults.standard.set(true, forKey: self?.onboardingKey ?? "livedoc.didOnboard")
+            UserDefaults.standard.set(true, forKey: self?.onboardingKey ?? "perch.didOnboard")
             self?.deactivateIfNoCompanionWindows()
         }
         welcomeWindow = controller
@@ -388,7 +388,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     // MARK: Debug states (for screenshot / motion checks)
 
     private func applyDebugState() {
-        guard let state = ProcessInfo.processInfo.environment["LIVEDOC_STATE"] else { dbg("no LIVEDOC_STATE"); return }
+        guard let state = ProcessInfo.processInfo.environment["PERCH_STATE"] else { dbg("no PERCH_STATE"); return }
         dbg("debug state requested: \(state)")
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
             guard let self else { return }
@@ -405,7 +405,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                 }
             case "autofocus":
                 if self.model.timer.phase != .idle { self.model.timer.stop() }
-                let secs = Double(ProcessInfo.processInfo.environment["LIVEDOC_FOCUS_SECONDS"] ?? "4") ?? 4
+                let secs = Double(ProcessInfo.processInfo.environment["PERCH_FOCUS_SECONDS"] ?? "4") ?? 4
                 self.model.startFocus(seconds: secs)
             default:
                 break

@@ -6,10 +6,10 @@ cd "$ROOT"
 
 swift build -c release "$@"
 
-APP="$ROOT/build/LiveDoc.app"
+APP="$ROOT/build/Perch.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp ".build/release/LiveDoc" "$APP/Contents/MacOS/LiveDoc"
+cp ".build/release/Perch" "$APP/Contents/MacOS/Perch"
 cp "Resources/Info.plist" "$APP/Contents/Info.plist"
 if [ -f "Resources/AppIcon.icns" ]; then cp "Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"; fi
 if [ -d "Resources/MediaRemoteAdapter.framework" ]; then ditto "Resources/MediaRemoteAdapter.framework" "$APP/Contents/Resources/MediaRemoteAdapter.framework"; fi

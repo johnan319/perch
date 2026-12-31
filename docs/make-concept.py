@@ -40,7 +40,7 @@ GRAY = "#93a1b5"
 DIM = "#5d6a7d"
 
 # ---- header ----
-d.text(B(90, 62), "LIVEDOC   ·   CONCEPT FRAME", font=F(21, "demi"), fill=MINT)
+d.text(B(90, 62), "PERCH   ·   CONCEPT FRAME", font=F(21, "demi"), fill=MINT)
 d.text(B(88, 94), "The page that lives in your notch.", font=F(64, "bold"), fill=WHITE)
 d.text(B(91, 186), "A Markdown checklist with a focus timer — always one hover away, never in your way.",
        font=F(25, "regular"), fill=GRAY)
@@ -141,7 +141,7 @@ d.rounded_rectangle(B(x + 34, 468, x + PW - 34, 636), radius=18 * S, fill="#0c12
                     outline="#243246", width=1 * S)
 lines = [
     ("# Wednesday", "#7b8a9d", 0),
-    ("- [ ]  Ship the livedoc plan  !now", "#eef4fa", 1),
+    ("- [ ]  Ship the perch plan  !now", "#eef4fa", 1),
     ("- [ ]  Reply to Sam", "#d7e1ec", 0),
     ("- [x]  Standup notes", "#5f6f82", 0),
 ]
@@ -175,7 +175,7 @@ d.text(B(XR - tw, PY + 79), t, font=F(19, "demi"), fill=MINT)
 d.rounded_rectangle(B(X0, PY + 122, XR, PY + 126), radius=2 * S, fill="#242d3c")
 d.rounded_rectangle(B(X0, PY + 122, X0 + (XR - X0) * 3 / 7, PY + 126), radius=2 * S, fill=MINT)
 
-tasks = [("Ship the livedoc plan", False, "now"), ("Reply to Sam", False, None), ("Standup notes", True, None)]
+tasks = [("Ship the perch plan", False, "now"), ("Reply to Sam", False, None), ("Standup notes", True, None)]
 ty = PY + 146
 for i, (text, checked, pill) in enumerate(tasks):
     bx = X0 + 2

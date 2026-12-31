@@ -1,4 +1,4 @@
-# LiveDoc — the rest of the island: features, sources, design rules
+# Perch — the rest of the island: features, sources, design rules
 
 _Updated 2026-12-16. Companion to [PLAN.md](PLAN.md) and the repository README._
 
@@ -18,7 +18,7 @@ _Updated 2026-12-16. Companion to [PLAN.md](PLAN.md) and the repository README._
 
 Source: the landscape survey and product pages gathered in [PLAN.md](PLAN.md) §2. These are table-stakes in the category. A "clone" that is only a checklist will look like a demo.
 
-**But** copying all of them turns LiveDoc into a worse BoringNotch: 30 unrelated mini-apps, a big settings tree, a cluttered expanded page. The answer is to make them **optional live activities** of the island — not new pages of the document.
+**But** copying all of them turns Perch into a worse BoringNotch: 30 unrelated mini-apps, a big settings tree, a cluttered expanded page. The answer is to make them **optional live activities** of the island — not new pages of the document.
 
 ## 2. The model: an IslandActivity, not more screens
 
@@ -26,7 +26,7 @@ One island, one expanded card at a time. The document is the home activity; othe
 
 ```
 IslandActivity (id, kind, priority, compact leading/trailing, expanded card, controls)
-├── Today (the LiveDoc checklist)        — always available (home)
+├── Today (the Perch checklist)        — always available (home)
 ├── Focus timer                           — running → owns the compact trailing slot
 ├── Now Playing (music)                   — playing → compact media + expanded player
 ├── Next event (calendar)                 — when within N minutes

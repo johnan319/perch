@@ -93,7 +93,7 @@ final class CalendarModel: ObservableObject {
         case .notDetermined: return "Not connected."
         case .denied: return "Calendar access is off."
         case .restricted: return "Calendar access is restricted on this Mac."
-        case .writeOnly: return "LiveDoc needs full calendar access to read events."
+        case .writeOnly: return "Perch needs full calendar access to read events."
         @unknown default: return "Calendar access is unavailable."
         }
     }
@@ -127,7 +127,7 @@ final class CalendarModel: ObservableObject {
                 self.authorizationStatus = EKEventStore.authorizationStatus(for: .event)
                 self.errorMessage = error?.localizedDescription
                 if !granted, error == nil, self.authorizationStatus == .notDetermined {
-                    self.errorMessage = "macOS didn’t show the Calendar prompt. Open LiveDoc from Finder (or run `open build/LiveDoc.app`), then try again."
+                    self.errorMessage = "macOS didn’t show the Calendar prompt. Open Perch from Finder (or run `open build/Perch.app`), then try again."
                 }
                 self.refresh()
             }
@@ -173,7 +173,7 @@ final class CalendarModel: ObservableObject {
                              url: ekEvent.url)
     }
 
-    /// Screenshot/debug seam for the `LIVEDOC_FAKE_CALENDAR` environment variable.
+    /// Screenshot/debug seam for the `PERCH_FAKE_CALENDAR` environment variable.
     func debugInjectPreviewEvent(now: Date = Date()) {
         previewInjected = true
         nextEvent = CalendarEvent(id: "preview-event", title: "Design review",

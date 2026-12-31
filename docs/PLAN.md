@@ -1,8 +1,8 @@
-# LiveDoc — research & build plan
+# Perch — research & build plan
 
 **Date:** 2026-12-16 · **Working folder:** repository root · **Status:** research + plan; the prototype is now built (see the repository README)
 
-> **LiveDoc (working title)** — the page that lives in your MacBook's notch.
+> **Perch (working title)** — the page that lives in your MacBook's notch.
 > One plain Markdown file is the source of truth. The island shows its pulse (progress, current task, a focus timer), and hover or click turns it into a small editable page — without switching apps.
 
 ---
@@ -10,7 +10,7 @@
 ## TL;DR
 
 - The **Mac notch / Dynamic Island app** category is real and crowded, but almost everyone builds a *control center* (music, files, calendar, HUDs, AI-agent status). The closest things to a "living document in the notch" are **NotchPad** (Markdown notes + workspace, $9.99) and **Notchable** (tasks + focus timer, from $9.99). Neither is a **file-native, editable living page in the notch** — that is the wedge I would aim at.
-- I could not find a product actually called **LiveDoc** in this category, so I'm treating it as your working name and defining the product below. If you meant a specific app, name it and I'll re-target this.
+- I could not find a product actually called **Perch** in this category, so I'm treating it as your working name and defining the product below. If you meant a specific app, name it and I'll re-target this.
 - **Recommended v1:** a native SwiftUI app plus an AppKit `NSPanel` overlay (the BoringNotch / DynamicNotchKit recipe), one user-chosen Markdown file, an expand-on-hover notch island, checkboxes, quick-add and one focus timer. **≈ 10 focused days** for one capable developer (+20% buffer).
 - **Motion is the product (your priority):** the island is one continuous black shape that morphs out of the notch with interruptible Apple-style springs — not a card that pops in. Motion gets its own spec, acceptance tests, and the first two days of the schedule (below).
 - **New and important — macOS 27.3 (Golden Gate):** Mac apps can now publish **native Live Activities** with ActivityKit. They appear in the Dynamic Island on the new OLED MacBook Pro and in the **menu bar** on other Macs. It is a great *companion* for a running focus session, but **not the primary surface**: no text fields, system-controlled layout, ≤ 8 hours, and on your M4 Mac it shows in the menu bar rather than in the notch.
@@ -22,13 +22,13 @@
 
 | Assumption | Basis | Confidence |
 |---|---|---|
-| "LiveDoc" is a working title, not an existing app to clone | Web searches found no notch app by that name; Livedocs.com is an unrelated data-analytics product | medium |
-| You want a *living document*: one page, always reachable, with live state (progress, timer) | Best reading of "dynamic island style livedoc" | medium |
+| "Perch" is the project name, not an existing app to clone | Web searches found no notch app by that name | medium |
+| You want a *living document*: one page, always reachable, with live state (progress, timer) | Best reading of "dynamic island style perch" | medium |
 | Native Mac app, single user, local-first | "for my mac"; the whole category is native | high |
 | This laptop is the M4 MacBook Pro with the built-in 3024×1964 display (a notch, not the new OLED Dynamic Island) | system_profiler + NSScreen probe on this machine | high |
 | Swift is fine | Xcode 27.2 is installed; the category is Swift-first | high |
 
-If you meant a particular app by "livedoc", send the name or link and I'll redo the clone analysis around it.
+If you meant a particular app by "perch", send the name or link and I'll redo the clone analysis around it.
 
 ---
 
@@ -49,7 +49,7 @@ If you meant a particular app by "livedoc", send the name or link and I'll redo 
 
 | App | What it is | Price / requirements | What to learn |
 |---|---|---|---|
-| **NotchPad** — notchpad.app | Markdown notes, a full desktop workspace, notch quick-note panel, clipboard, snippets, sticky notes, MCP connections for Claude/Codex | $9.99 one-time for 3 Macs, 14-day trial; macOS 15+, Apple silicon; notch optional | Closest "live doc" today — but a big workspace. A **smaller, file-native living page** is sharper |
+| **NotchPad** — notchpad.app | Markdown notes, a full desktop workspace, notch quick-note panel, clipboard, snippets, sticky notes, MCP connections for Claude/Codex | $9.99 one-time for 3 Macs, 14-day trial; macOS 15+, Apple silicon; notch optional | Closest "living document" today — but a big workspace. A **smaller, file-native living page** is sharper |
 | **Notchable** | Tasks + focus timer in the notch; fast capture/sorting; music/files added in 2.3 | from $9.99 one-time, 3-day trial; macOS 14+ | Validates "capture → task → focus timer in the notch". Skip the AI sorting for v1 |
 | **Notchpad** — notchpad.org (different app) | Always-on local notepad you type or dictate into, in the notch | free; macOS 14+ | People do want a plain note in the notch; editing is the feature |
 
@@ -57,7 +57,7 @@ If you meant a particular app by "livedoc", send the name or link and I'll redo 
 
 **Vibe Notch** (formerly Claude Island, Apache-2.0, 2.5k★) · **CodeIsland** (MIT, 2.6k★) · **Open Island** (GPL-3.0, 2.1k★) · **MioIsland** · **xisland** · **Notchi** and more.
 
-These project an AI coding agent's state (running / waiting / needs approval) into the notch, usually via hooks over a Unix socket. Same shape as LiveDoc — *state projected into the notch* — but for an agent instead of your page. Fastest-moving sub-segment of the category.
+These project an AI coding agent's state (running / waiting / needs approval) into the notch, usually via hooks over a Unix socket. Same shape as Perch — *state projected into the notch* — but for an agent instead of your page. Fastest-moving sub-segment of the category.
 
 ### 2.4 What the landscape says
 
@@ -105,7 +105,7 @@ These project an AI coding agent's state (running / waiting / needs approval) in
               ┌─┴────────────────────────────────┐
  ┌────────┐   │ Today                         3/7 │   ← expanded (520 × 326 pt)
  │ ◐ 3/7 ●│   │ ───────────────────────────────── │
- └────────┘   │ ☐  Ship the livedoc plan          │
+ └────────┘   │ ☐  Ship the perch plan          │
    compact    │ ☐  Reply to Sam                   │
               │ ☑  Standup notes                  │
               │ ┌─────────────────────────────┐   │
@@ -198,7 +198,7 @@ In macOS Golden Gate (27.x), Apple opened **ActivityKit** to Mac apps (the docs 
 - the system controls the presentation: compact, minimal, expanded; **backgrounds are not customisable**; only one activity can be expanded
 - it is for a task with a beginning and an end, **not more than 8 hours**; after ending it can stay up to 4 hours in the menu bar; there are no text fields
 
-**Why it cannot be the main LiveDoc surface:** an editable living page is long-lived and needs a text field; a Live Activity is short-lived and glanceable; on *this* Mac it appears in the menu bar, not around the notch; we don't control pixel layout or hover.
+**Why it cannot be the main Perch surface:** an editable living page is long-lived and needs a text field; a Live Activity is short-lived and glanceable; on *this* Mac it appears in the menu bar, not around the notch; we don't control pixel layout or hover.
 
 **Why it is still worth adding (v1.x):** a **"Focus session live"** card in the system UI = a free polished home, also on the Dynamic Island of newer hardware. Spike it after the custom island shell works.
 
@@ -248,12 +248,12 @@ final class NotchPanel: NSPanel {
 
 ### 4.4 Document engine
 
-**File format — UTF-8 Markdown**, e.g. `~/Documents/LiveDoc/Today.md`:
+**File format — UTF-8 Markdown**, e.g. `~/Documents/Perch/Today.md`:
 
 ```markdown
 # Wednesday
 
-- [ ] Ship the LiveDoc plan !now
+- [ ] Ship the Perch plan !now
 - [ ] Reply to Sam
 - [x] Standup notes
 ```
@@ -270,8 +270,8 @@ final class NotchPanel: NSPanel {
 ### 4.5 Architecture / layout
 
 ```
-livedoc/
-  App/        LiveDocApp.swift, AppDelegate.swift, MenuBarController.swift, SettingsView.swift
+perch/
+  App/        PerchApp.swift, AppDelegate.swift, MenuBarController.swift, SettingsView.swift
   Island/     NotchGeometry.swift, NotchPanel.swift, IslandController.swift,
               IslandView.swift, NotchShape.swift
   Core/       DocumentStore.swift, DocumentParser.swift, TaskItem.swift, FocusTimer.swift
@@ -305,7 +305,7 @@ Local-only by default; no analytics. If a later "live URL" block fetches somethi
 - **Public download:** Apple Developer Program ($99/yr) → Developer ID signing → hardened runtime → `notarytool submit --wait` → staple → DMG. Sparkle 2 appcast on GitHub Releases (EdDSA keys). Homebrew cask optional.
 - **Mac App Store:** sandbox is compatible, but don't bet v1 on reviewing an always-on-top overlay. Ship direct first.
 - **Repo hygiene:** git init, MIT license if you want it reusable, README with GIF, fixtures for notch geometry.
-- **Naming:** "LiveDoc" is a placeholder; check trademark/domain before shipping. Don't call it "Dynamic Island" (Apple's term); say "notch-style".
+- **Naming:** "Perch" is the chosen project name; check trademark/domain before shipping. Don't call it "Dynamic Island" (Apple's term); say "notch-style".
 
 ---
 
@@ -366,15 +366,15 @@ Add ~20% buffer for macOS 27 overlay surprises. In evenings/weekends this is rou
 
 ## 8. Decisions I need from you
 
-1. **Definition** — is "a Markdown file that lives in the notch (checklist + timer + quick add)" the right picture of a livedoc? If you had a specific app in mind, name it.
+1. **Definition** — is "a Markdown file that lives in the notch (checklist + timer + quick add)" the right picture of a perch? If you had a specific app in mind, name it.
 2. **Where the document lives** — your own folder as Markdown (recommended: Obsidian / VS Code / iCloud Drive all keep working), or an app-managed database?
 3. **Editing in the island** — editable there (recommended), or view-only peek with a bigger window for edits?
 4. **Ship target** — personal use (fastest, no cost) / public direct download (notarize, $99/yr) / App Store later?
 5. **macOS floor** — 15.6+ (recommended), or 27.3+ only (simplifies, enables native Live Activities)?
 6. **ActivityKit** — want the system Live Activity companion for the focus timer soon, or defer it to after v1?
-7. **Naming** — keep "LiveDoc" as the working name, or pick something less generic?
+7. **Naming** — "Perch" is the chosen name.
 
-**My default if you just say "go":** macOS 15.6+, a Markdown file you choose, editable island, personal-use first, ActivityKit deferred to v1.x, working name LiveDoc. Start with the Phase 0 spike.
+**My default if you just say "go":** macOS 15.6+, a Markdown file you choose, editable island, personal-use first, ActivityKit deferred to v1.x, name Perch. Start with the Phase 0 spike.
 
 ---
 

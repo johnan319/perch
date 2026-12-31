@@ -377,7 +377,7 @@ final class AppModel: ObservableObject {
         transientKind = .battery(notice)
     }
 
-    /// Screenshot seam for the `LIVEDOC_FAKE_BATTERY` environment variable.
+    /// Screenshot seam for the `PERCH_FAKE_BATTERY` environment variable.
     func debugBatteryPreview(pluggedIn: Bool) {
         let level = battery.snapshot?.level ?? 72
         let snapshot = BatterySnapshot(level: level,

@@ -4,21 +4,21 @@
             "type": "swift",
             "request": "launch",
             "args": [],
-            "cwd": "${workspaceFolder:livedoc}",
-            "name": "Debug LiveDoc",
-            "target": "LiveDoc",
+            "cwd": "${workspaceFolder}",
+            "name": "Debug Perch",
+            "target": "Perch",
             "configuration": "debug",
-            "preLaunchTask": "swift: Build Debug LiveDoc"
+            "preLaunchTask": "swift: Build Debug Perch"
         },
         {
             "type": "swift",
             "request": "launch",
             "args": [],
-            "cwd": "${workspaceFolder:livedoc}",
-            "name": "Release LiveDoc",
-            "target": "LiveDoc",
+            "cwd": "${workspaceFolder}",
+            "name": "Release Perch",
+            "target": "Perch",
             "configuration": "release",
-            "preLaunchTask": "swift: Build Release LiveDoc"
+            "preLaunchTask": "swift: Build Release Perch"
         }
     ]
 }

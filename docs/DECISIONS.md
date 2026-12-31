@@ -1,10 +1,10 @@
-# LiveDoc — decision sheet
+# Perch — decision sheet
 
 Reply with the numbers, or just say "go" for the recommended defaults.
 
-> Public LiveDoc versioning starts at **v0.0.1**. The named sections below are development-pass notes from before the first public release; their old working numbers are intentionally not release versions.
+> Public Perch versioning starts at **v0.0.1**. The named sections below are development-pass notes from before the first public release; their old working numbers are intentionally not release versions.
 
-> **Product thesis:** LiveDoc is a macOS Dynamic Island — a live, hoverable notch surface for activities (Now Playing, calendar, timer, battery, quick capture). The Markdown checklist is one activity fed by a plain file; it is not the product definition. Classify future work by whether it makes the notch feel like a better system surface first.
+> **Product thesis:** Perch is a macOS Dynamic Island — a live, hoverable notch surface for activities (Now Playing, calendar, timer, battery, quick capture). The Markdown checklist is one activity fed by a plain file; it is not the product definition. Classify future work by whether it makes the notch feel like a better system surface first.
 
 | # | Decision | Recommended default | Your choice |
 |---|---|---|---|
@@ -14,15 +14,15 @@ Reply with the numbers, or just say "go" for the recommended defaults.
 | 4 | **Ship target** — personal use / public direct download / App Store later | personal use first | |
 | 5 | **macOS floor** — 15.6+ / 27.3+ only | 15.6+ | |
 | 6 | **macOS 27.3 Live Activity** companion for the focus timer — soon / after v1 | after v1 | |
-| 7 | **Naming** — keep "LiveDoc" / something else | keep as working name | |
+| 7 | **Naming** — "Perch" / something else | Perch | |
 
-Default path if you say "go": **macOS 15.6+, a Markdown file you choose, an editable island, personal-use first, ActivityKit after v1, working name LiveDoc — start with the Phase 0 spike.**
+Default path if you say "go": **macOS 15.6+, a Markdown file you choose, an editable island, personal-use first, ActivityKit after v1, name Perch — start with the Phase 0 spike.**
 
 ## Product-completion choices
 
 - **Undo is document-level, not a merge UI.** Toggle, text edit and add push one in-memory snapshot; the footer arrow and ⌘Z undo it. History is cleared whenever the disk is reloaded, and a write attempted against unseen external content is refused until the user retries on the reloaded file. This is intentionally conservative: never overwrite the other editor's bytes.
 - **Settings is one small native window, not a preference tree.** Document actions, three quick-capture presets and `SMAppService` launch-at-login fit in 460 × 640. A full shortcut recorder is deliberately deferred.
-- **First run is honest about the file.** A welcome window offers the demo checklist or an existing Markdown file; it is skipped in dev runs via `LIVEDOC_DATA_DIR` and remembered in `livedoc.didOnboard`.
+- **First run is honest about the file.** A welcome window offers the demo checklist or an existing Markdown file; it is skipped in dev runs via `PERCH_DATA_DIR` and remembered in `perch.didOnboard`.
 - **Header hierarchy follows the reference.** Today gets an uppercase `TODAY` module eyebrow; the Now Playing chip stays on the right. Focus is no longer the loudest control: it is a secondary glass button with an accent label, and undo/redo appear only when available.
 - **Unavailable media controls are disabled.** We parse MediaRemote's `supportedCommands`, so a one-track Apple Music library does not present a fake Forward action.
 
@@ -30,15 +30,15 @@ Default path if you say "go": **macOS 15.6+, a Markdown file you choose, an edit
 
 - **Padding is measured from the silhouette, not the bounding box.** `IslandShape` tapers 20 pt inward at mid-height in the expanded state (10 pt compact). Breakpoint geometry is now: expanded content uses 44 pt from the box (20 taper + 24 visible), compact uses 22 pt (10 + 12). Using `24` simply meant the visible gutter was ~4 pt — the padding looked absent because it was hidden inside the transparent corner taper.
 - **Calendar asks only from Settings.** The first-run flow does not prompt. The user clicks **Connect Calendar…** in Settings; full EventKit access is read-only, shows the next non-ended event inside a rolling 24 h window, and includes all-day entries. No event writing, notifications, or Calendar replacement.
-- **A launch-path caveat is surfaced in-product.** TCC only offered the Calendar prompt when the app was launched through LaunchServices (`open build/LiveDoc.app` / double-click). A direct `run-dev.sh` exec got `granted = false` with `.notDetermined`; Settings now explains that instead of looking like a no-op.
+- **A launch-path caveat is surfaced in-product.** TCC only offered the Calendar prompt when the app was launched through LaunchServices (`open build/Perch.app` / double-click). A direct `run-dev.sh` exec got `granted = false` with `.notDetermined`; Settings now explains that instead of looking like a no-op.
 - **Battery transient is event-driven, not a dashboard.** IOKit's power-source notification triggers a 6 s card only when AC connect state flips. It reports level and IOKit time-to-full/time-to-empty; low-battery alerts and a persistent percent widget are deferred.
 - **One transient lane.** Timer completion and battery notices share `transientText/Subtitle/Kind`; timer completion wins if one is already showing. After a state batch SwiftUI needs one more `objectWillChange.send()` for the completion card to appear reliably; this is explicit in `AppModel`.
 
 ## Immediate hover, one beat
 
-- **Removed hover intent timers.** Hover is immediate in both directions: pointer-in calls `expand` on that mouse-move event; pointer-out collapses on that event when the island is unpinned and not editing/transient. The prior 120 ms enter / 300 ms leave waits were the reason it did not feel automatic. Inside-click pin was also removed: it silently cancelled unhover after every task click. Pin is now explicit (click the collapsed notch, or menu **Open LiveDoc**); Esc and click-outside still retract.
+- **Removed hover intent timers.** Hover is immediate in both directions: pointer-in calls `expand` on that mouse-move event; pointer-out collapses on that event when the island is unpinned and not editing/transient. The prior 120 ms enter / 300 ms leave waits were the reason it did not feel automatic. Inside-click pin was also removed: it silently cancelled unhover after every task click. Pin is now explicit (click the collapsed notch, or menu **Open Perch**); Esc and click-outside still retract.
 - **Content no longer trails the shape.** The fade now starts with the transition (0.16 s in, 0.10 s out) instead of waiting another 50 ms after a 120 ms gate. The shape springs themselves stay 0.32 s open / 0.24 s close; the stale second act was what made the motion read as fast then slow.
-- **Verified latency.** `LIVEDOC_LOG` after a real CGEvent hover move: enter→expanded 0.18 ms, leave→dormant 0.34 ms.
+- **Verified latency.** `PERCH_LOG` after a real CGEvent hover move: enter→expanded 0.18 ms, leave→dormant 0.34 ms.
 
 ## Slower main spring
 
@@ -53,7 +53,7 @@ Default path if you say "go": **macOS 15.6+, a Markdown file you choose, an edit
 ## Lock Screen Now Playing (opt-in)
 
 - **Separate lock-screen window, not the notch panel.** A 500 × 136 bottom-centred glass music card uses the existing MediaRemote payload: art, title/artist/album, progress and the same transport commands. It is shown only while `isLocked && settings.lockScreenMusic && nowPlaying != nil`, hides on unlock, and the notch hover monitor is suppressed while locked; the island collapses on lock so it cannot come back expanded. Settings has an opt-in **Lock Screen** toggle (default off).
-- **Lock Screen elevation is private.** We create a SkyLight absolute-level space (400, NotificationCentre-at-screen-lock level) and add the panel window to it; no public API lets a third-party app draw on the lock screen. Without the private call it remains a very high-level window (preview-only evidence). This is not App-Store-safe and needs an actual lock/unlock smoke test before claiming done; our environment only verified the `LIVEDOC_FAKE_LOCKED=1` preview (window + layout + controls visible).
+- **Lock Screen elevation is private.** We create a SkyLight absolute-level space (400, NotificationCentre-at-screen-lock level) and add the panel window to it; no public API lets a third-party app draw on the lock screen. Without the private call it remains a very high-level window (preview-only evidence). This is not App-Store-safe and needs an actual lock/unlock smoke test before claiming done; our environment only verified the `PERCH_FAKE_LOCKED=1` preview (window + layout + controls visible).
 - **Not ActivityKit.** macOS Live Activities go to the menu bar and the Mac doesn't offer the iOS-style third-party lock-screen widget families; that path is explicitly not used.
 
 ## Delete a task
@@ -72,8 +72,8 @@ Default path if you say "go": **macOS 15.6+, a Markdown file you choose, an edit
 
 ## DMG design (v0.0.3)
 
-- Replaced the plain `hdiutil` folder image with a designed Finder window built by `dmgbuild` (no Finder/AppleScript automation). A light mint-paper gradient backdrop with a quiet island contour, the LiveDoc wordmark and one clear dotted arrow makes the install gesture obvious.
-- The DMG contains only `LiveDoc.app` and the `/Applications` drag target. Fixed icon centres at (170, 222) and (470, 222) in a 640 × 420 window; `Drag to install` hint; retina `@2x` background; version in the corner; LiveDoc as the volume icon.
+- Replaced the plain `hdiutil` folder image with a designed Finder window built by `dmgbuild` (no Finder/AppleScript automation). A light mint-paper gradient backdrop with a quiet island contour, the Perch wordmark and one clear dotted arrow makes the install gesture obvious.
+- The DMG contains only `Perch.app` and the `/Applications` drag target. Fixed icon centres at (170, 222) and (470, 222) in a 640 × 420 window; `Drag to install` hint; retina `@2x` background; version in the corner; Perch as the volume icon.
 - `Resources/dmg-background.svg` + exported settings live in `scripts/dmg-settings.py`; `scripts/build-dmg.sh` rasterises the background, builds the image, mounts it to check the app, background and volume icon, then writes the SHA-256. LICENSE is now also inside the app bundle.
 
 The finished Finder window: [docs/screenshots/dmg.png](screenshots/dmg.png).

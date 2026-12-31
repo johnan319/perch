@@ -4,14 +4,14 @@ import ServiceManagement
 
 /// User preferences that live outside the Markdown document itself.
 final class AppSettings: ObservableObject {
-    static let hotKeyDefaultsKey = "livedoc.hotKeyChoice"
-    static let lockScreenMusicKey = "livedoc.lockScreenMusic"
+    static let hotKeyDefaultsKey = "perch.hotKeyChoice"
+    static let lockScreenMusicKey = "perch.lockScreenMusic"
 
     @Published var hotKeyChoice: HotKeyChoice {
         didSet {
             guard oldValue != hotKeyChoice else { return }
             UserDefaults.standard.set(hotKeyChoice.rawValue, forKey: Self.hotKeyDefaultsKey)
-            NotificationCenter.default.post(name: .liveDocHotKeyChanged, object: self)
+            NotificationCenter.default.post(name: .perchHotKeyChanged, object: self)
         }
     }
 
@@ -37,7 +37,7 @@ final class AppSettings: ObservableObject {
         let status = SMAppService.mainApp.status
         launchAtLogin = (status == .enabled)
         if status == .requiresApproval {
-            loginItemMessage = "Allow LiveDoc in System Settings › General › Login Items."
+            loginItemMessage = "Allow Perch in System Settings › General › Login Items."
         } else if status == .enabled {
             loginItemMessage = nil
         }
@@ -63,5 +63,5 @@ final class AppSettings: ObservableObject {
 }
 
 extension Notification.Name {
-    static let liveDocHotKeyChanged = Notification.Name("livedoc.hotKeyChoice.changed")
+    static let perchHotKeyChanged = Notification.Name("perch.hotKeyChoice.changed")
 }

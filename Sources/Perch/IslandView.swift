@@ -549,7 +549,7 @@ struct ExpandedContent: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("LiveDoc settings")
+            .help("Perch settings")
             .accessibilityLabel("Settings")
         }
         .frame(height: 26)
