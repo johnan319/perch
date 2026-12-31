@@ -76,4 +76,4 @@ Default path if you say "go": **macOS 15.6+, a Markdown file you choose, an edit
 - The DMG contains only `Perch.app` and the `/Applications` drag target. Fixed icon centres at (170, 222) and (470, 222) in a 640 × 420 window; `Drag to install` hint; retina `@2x` background; version in the corner; Perch as the volume icon.
 - `Resources/dmg-background.svg` + exported settings live in `scripts/dmg-settings.py`; `scripts/build-dmg.sh` rasterises the background, builds the image, mounts it to check the app, background and volume icon, then writes the SHA-256. LICENSE is now also inside the app bundle.
 
-The finished Finder window: [docs/screenshots/dmg.png](screenshots/dmg.png).
+The finished Finder window: [docs/screenshots/dmg.png?v=2](screenshots/dmg.png?v=2).

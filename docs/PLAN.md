@@ -115,7 +115,7 @@ These project an AI coding agent's state (running / waiting / needs approval) in
               └───────────────────────────────────┘
 ```
 
-A concept frame is in [island-concept.png](island-concept.png).
+A concept frame is in [island-concept.png?v=2](island-concept.png?v=2).
 
 **Motion** is the top-priority requirement — the full contract is the next section.
 
@@ -276,7 +276,7 @@ perch/
               IslandView.swift, NotchShape.swift
   Core/       DocumentStore.swift, DocumentParser.swift, TaskItem.swift, FocusTimer.swift
   Tests/      NotchGeometryTests.swift, ParserTests.swift, DocumentStoreTests.swift, IslandStateTests.swift
-  docs/       PLAN.md, island-concept.png
+  docs/       PLAN.md, island-concept.png?v=2
 ```
 
 - One `@MainActor` observable `AppModel` (document, UI state, timer); `IslandController` owns the window and an explicit state machine.
