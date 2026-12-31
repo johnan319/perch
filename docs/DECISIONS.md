@@ -81,3 +81,7 @@ The finished Finder window: [docs/screenshots/perch/dmg.png](screenshots/perch/d
 ## Island follows across Spaces
 
 - **Reversed the per-Space behavior.** The panel now uses `.canJoinAllSpaces` + `.stationary` + `.fullScreenAuxiliary`, so the live document follows across desktops, Spaces and full-screen apps. Hover and click work on the active Space without a per-Space guard; explicit Open / quick capture raises the existing panel rather than rebuilding it.
+
+## Content and silhouette in sync
+
+- **Content inherits the presentation animation.** Compact and expanded text now use a plain `.opacity` transition instead of fixed 0.20 s / 0.12 s fades, so the copy expands and retracts with the same 0.40 s open / 0.30 s close spring as the island silhouette.

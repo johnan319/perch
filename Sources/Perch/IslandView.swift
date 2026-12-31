@@ -52,10 +52,8 @@ struct IslandView: View {
         case .compact:
             CompactContent(model: model)
                 .frame(width: layout.width, height: layout.height, alignment: .top)
-                .transition(.asymmetric(
-                    insertion: .opacity.animation(Motion.contentIn),
-                    removal: .opacity.animation(Motion.contentOut)
-                ))
+                // Inherit the presentation animation from AppModel so text and shape stay in sync.
+                .transition(.opacity)
         case .expanded:
             ExpandedContent(model: model)
                 .frame(width: model.metrics.expandedWidth,
@@ -64,10 +62,8 @@ struct IslandView: View {
                     IslandShape(topRadius: layout.topRadius, bottomRadius: layout.bottomRadius)
                         .frame(width: layout.width, height: layout.height)
                 }
-                .transition(.asymmetric(
-                    insertion: .opacity.animation(Motion.contentIn),
-                    removal: .opacity.animation(Motion.contentOut)
-                ))
+                // Inherit the presentation animation from AppModel so text and shape stay in sync.
+                .transition(.opacity)
         }
     }
 }

@@ -108,10 +108,6 @@ enum Motion {
     static let open = Animation.snappy(duration: 0.40, extraBounce: 0.08)
     /// Retracting stays a little quicker than opening, with no bounce.
     static let close = Animation.smooth(duration: 0.30)
-    /// Content rides the same beat as the silhouette: no delayed second act. Hover is immediate,
-    /// so by the time the shape has opened the content has already finished fading in.
-    static let contentIn = Animation.easeOut(duration: 0.20)
-    static let contentOut = Animation.easeIn(duration: 0.12)
     /// Small, tactile confirmations (checkbox, numeric counter).
     static let tick = Animation.snappy(duration: 0.18, extraBounce: 0.15)
     static let gentle = Animation.easeInOut(duration: 0.18)
