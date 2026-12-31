@@ -296,7 +296,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         )
         let controller = CompanionWindowController(
             title: "Perch Settings",
-            size: NSSize(width: 460, height: 850),
+            size: NSSize(width: 460, height: 940),
             content: AnyView(view)
         )
         controller.onClose = { [weak self] in
