@@ -63,7 +63,7 @@ Default path if you say "go": **macOS 15.6+, a Markdown file you choose, an edit
 
 ## Compact music indicator
 
-- The repeating `.symbolEffect(.variableColor)` was removed because it restarted on every `NowPlaying` publish (1.5 s cadence) and blinked. The compact indicator is now a custom four-bar equaliser driven by a `TimelineView(.animation)` clock; it moves smoothly only while a track is playing and never resets on polls.
+- The repeating `.symbolEffect(.variableColor)` was removed because it restarted on every `NowPlaying` publish (1.5 s cadence) and blinked. The compact indicator is now a custom four-bar equaliser animated by Core Animation layers (`CABasicAnimation` with autoreverse and staggered timings). That keeps motion on the display refresh clock instead of SwiftUI body updates, and it only starts/stops when playback changes, never on polls.
 - `NowPlayingSource` preserves the previous artwork payload when the MediaRemote adapter omits art on a poll for the same track, and `CompactArtwork` caches the decoded `NSImage` by data change. This prevents the tile from briefly falling back to the music-note placeholder.
 
 ## App icon refresh (v0.0.2)

@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 // MARK: - Root
@@ -156,8 +157,8 @@ struct CompactArtwork: View {
     }
 }
 
-/// Calm four-bar equaliser. Driven by a TimelineView clock rather than a repeating SwiftUI
-/// animation or symbol effect, so the 1.5 s Now Playing refresh never restarts it.
+/// Calm four-bar equaliser, animated by Core Animation layers so playback stays on the
+/// display's refresh clock and never depends on SwiftUI body updates or Now Playing polls.
 struct EqualizerBars: View {
     var isPlaying: Bool
     var barWidth: CGFloat = 2.2
@@ -168,33 +169,106 @@ struct EqualizerBars: View {
     private let gap: CGFloat = 2
 
     var body: some View {
-        let animate = isPlaying && !reduceMotion
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !animate)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            HStack(alignment: .center, spacing: gap) {
-                ForEach(0..<barCount, id: \.self) { index in
-                    Capsule()
-                        .fill(Palette.accent)
-                        .frame(width: barWidth, height: barHeight(index: index, time: t, animate: animate))
-                }
-            }
-            .frame(width: CGFloat(barCount) * barWidth + CGFloat(barCount - 1) * gap,
-                   height: height, alignment: .center)
-        }
-        .frame(width: CGFloat(barCount) * barWidth + CGFloat(barCount - 1) * gap, height: height)
-        .accessibilityHidden(true)
+        let width = CGFloat(barCount) * barWidth + CGFloat(barCount - 1) * gap
+        EqualizerRepresentable(isPlaying: isPlaying && !reduceMotion,
+                               barWidth: barWidth, height: height)
+            .frame(width: width, height: height)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct EqualizerRepresentable: NSViewRepresentable {
+    let isPlaying: Bool
+    let barWidth: CGFloat
+    let height: CGFloat
+
+    func makeNSView(context: Context) -> EqualizerNSView {
+        let view = EqualizerNSView(barWidth: barWidth, height: height)
+        view.setPlaying(isPlaying)
+        return view
     }
 
-    private func barHeight(index: Int, time: TimeInterval, animate: Bool) -> CGFloat {
-        guard animate else {
-            return [0.42, 0.72, 0.55, 0.34][index] * height
+    func updateNSView(_ view: EqualizerNSView, context: Context) {
+        view.setPlaying(isPlaying)
+    }
+}
+
+private final class EqualizerNSView: NSView {
+    private let barWidth: CGFloat
+    private let height: CGFloat
+    private let gap: CGFloat = 2
+    private var bars: [CALayer] = []
+    private var isPlaying = false
+    private let idleScales: [CGFloat] = [0.42, 0.72, 0.55, 0.34]
+    private let durations: [CFTimeInterval] = [0.55, 0.72, 0.48, 0.66]
+    private let lowScales: [CGFloat] = [0.24, 0.34, 0.22, 0.30]
+    private let highScales: [CGFloat] = [0.94, 1.0, 0.86, 0.92]
+    private let phases: [CFTimeInterval] = [0, 0.18, 0.36, 0.09]
+
+    init(barWidth: CGFloat, height: CGFloat) {
+        self.barWidth = barWidth
+        self.height = height
+        super.init(frame: .zero)
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.clear.cgColor
+        for index in 0..<4 {
+            let bar = CALayer()
+            bar.backgroundColor = NSColor.controlAccentColor.cgColor
+            bar.cornerRadius = barWidth / 2
+            bar.bounds = CGRect(x: 0, y: 0, width: barWidth, height: height)
+            bar.transform = CATransform3DMakeScale(1, idleScales[index], 1)
+            layer?.addSublayer(bar)
+            bars.append(bar)
         }
-        let phase = Double(index) * 1.45
-        let speed = 4.6 + Double(index) * 0.55
-        let primary = 0.5 + 0.5 * sin(time * speed + phase)
-        let secondary = 0.5 + 0.5 * sin(time * speed * 0.57 + phase * 1.9 + 0.8)
-        let level = 0.20 + 0.55 * primary + 0.25 * secondary
-        return max(3, height * CGFloat(min(1, max(0.18, level))))
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override var isFlipped: Bool { false }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for (index, bar) in bars.enumerated() {
+            bar.position = CGPoint(x: CGFloat(index) * (barWidth + gap) + barWidth / 2,
+                                   y: bounds.height / 2)
+        }
+        CATransaction.commit()
+    }
+
+    func setPlaying(_ playing: Bool) {
+        guard playing != isPlaying else { return }
+        isPlaying = playing
+        if playing {
+            startAnimating()
+        } else {
+            stopAnimating()
+        }
+    }
+
+    private func startAnimating() {
+        for (index, bar) in bars.enumerated() {
+            let animation = CABasicAnimation(keyPath: "transform.scale.y")
+            animation.fromValue = lowScales[index]
+            animation.toValue = highScales[index]
+            animation.duration = durations[index]
+            animation.autoreverses = true
+            animation.repeatCount = .infinity
+            animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            animation.timeOffset = phases[index]
+            bar.add(animation, forKey: "perch.equalizer")
+        }
+    }
+
+    private func stopAnimating() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for (index, bar) in bars.enumerated() {
+            bar.removeAnimation(forKey: "perch.equalizer")
+            bar.transform = CATransform3DMakeScale(1, idleScales[index], 1)
+        }
+        CATransaction.commit()
     }
 }
 
