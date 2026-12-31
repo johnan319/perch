@@ -58,6 +58,7 @@ enum TransientKind: Equatable {
     case focusComplete
     case breakComplete
     case battery(BatteryNotice)
+    case update(version: String)
 }
 
 /// Reads the internal battery through IOKit and fires only on an AC connect/disconnect.

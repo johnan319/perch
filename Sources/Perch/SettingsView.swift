@@ -6,6 +6,7 @@ import AppKit
 struct SettingsView: View {
     @ObservedObject var model: AppModel
     @ObservedObject var settings: AppSettings
+    @ObservedObject var updates: UpdateController
     let onChooseDocument: () -> Void
     let onRevealDocument: () -> Void
 
@@ -122,6 +123,47 @@ struct SettingsView: View {
                 }
             }
 
+            Section("Updates") {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(Palette.accent)
+                        .frame(width: 20)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Perch \(updates.currentVersion)")
+                            .font(.system(size: 13, weight: .semibold))
+                        Text(updates.statusText)
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(updateStatusColor)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 8)
+                    if case .checking = updates.phase {
+                        ProgressView().controlSize(.small)
+                    } else if updates.isInstalling {
+                        ProgressView().controlSize(.small)
+                    } else if let release = updates.availableRelease {
+                        Button("Install \(release.version)") { updates.installUpdate() }
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.small)
+                    }
+                }
+                HStack(spacing: 8) {
+                    Button("Check Now") { updates.check(manual: true) }
+                        .controlSize(.small)
+                        .disabled(updates.isBusy)
+                    Spacer()
+                    if let release = updates.availableRelease, let page = release.pageURL {
+                        Button("Release Notes") { NSWorkspace.shared.open(page) }
+                            .controlSize(.small)
+                    }
+                }
+                Text("Perch checks GitHub Releases on launch and every 6 hours. Updates download, verify, install, and relaunch inside the app.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             Section("Lock Screen") {
                 Toggle("Now Playing on the Lock Screen", isOn: $settings.lockScreenMusic)
                 Text("Shows a music card above the macOS Lock Screen while a track is active. This uses a private window layer and may break after a macOS update.")
@@ -140,6 +182,11 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    private var updateStatusColor: Color {
+        if case .failed = updates.phase { return .orange }
+        return .secondary
     }
 }
 

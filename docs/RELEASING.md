@@ -5,4 +5,6 @@
 3. Commit and tag: `git tag v<version> && git push origin main --tags`.
 4. Publish the tag with both files attached: `gh release create v<version> dist/Perch-<version>.dmg dist/Perch-<version>.dmg.sha256 --generate-notes --verify-tag`.
 
+Perch's in-app updater polls GitHub's `releases/latest`, downloads the `Perch-*.dmg` asset, verifies the matching `.dmg.sha256`, then replaces and relaunches the installed app. Keep the tag in `v<semver>` form and always upload both assets.
+
 The release build is a universal (`arm64` + `x86_64`) app signed ad hoc. Without an Apple Developer ID and notarization, first launch needs **Right-click → Open** (or clearing `com.apple.quarantine`), as documented in the README.

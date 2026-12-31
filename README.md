@@ -27,6 +27,7 @@ A **Dynamic Island for your MacBook notch**. Perch turns the notch into a live s
 - **Battery / charging** — a short transient when power changes.
 - **Today checklist** — read and edit your own Markdown file directly. Tick, add, delete, undo, and quick-capture from anywhere.
 - **Space-aware** — the island follows you across desktops, Spaces and full-screen apps.
+- **In-app updates** — checks GitHub Releases on launch and every 6 hours; downloads, verifies SHA-256, installs and relaunches inside the app.
 - No account, database or telemetry.
 
 ## Quick start from source

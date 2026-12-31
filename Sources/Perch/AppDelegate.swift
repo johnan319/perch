@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     private var headerItem: NSMenuItem?
     private var detailItem: NSMenuItem?
     private var quickCaptureItem: NSMenuItem?
+    private var updateItem: NSMenuItem?
 
     private let onboardingKey = "perch.didOnboard"
 
@@ -45,6 +46,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
         if shouldShowWelcome(hadSavedDocument: hadSavedDocument) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in self?.showWelcome() }
+        } else {
+            model.updates.start()
         }
         if ProcessInfo.processInfo.environment["PERCH_SHOW_SETTINGS"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in self?.showSettings() }
@@ -154,6 +157,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         quickCaptureItem = add(menu, "Quick capture", #selector(quickCaptureFromMenu))
         menu.addItem(NSMenuItem.separator())
         add(menu, "Settings…", #selector(settingsFromMenu))
+        updateItem = add(menu, "Check for Updates…", #selector(updateFromMenu))
         add(menu, "Choose document…", #selector(chooseDocument))
         add(menu, "Create demo document", #selector(createDemoDocument))
         menu.addItem(NSMenuItem.separator())
@@ -183,6 +187,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         } else {
             detailItem?.title = "\(model.timer.isBreak ? "Break" : "Focus") · \(model.timer.displayString)"
         }
+        if model.updates.isInstalling {
+            updateItem?.title = "Updating Perch…"
+            updateItem?.isEnabled = false
+        } else if let version = model.updates.availableRelease?.version {
+            updateItem?.title = "Install Update \(version)…"
+            updateItem?.isEnabled = true
+        } else {
+            updateItem?.title = "Check for Updates…"
+            updateItem?.isEnabled = true
+        }
     }
 
     // MARK: Actions
@@ -204,6 +218,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
 
     @objc private func settingsFromMenu() {
         DispatchQueue.main.async { [weak self] in self?.showSettings() }
+    }
+
+    @objc private func updateFromMenu() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.showSettings()
+            if self.model.updates.availableRelease != nil {
+                self.model.installUpdate()
+            } else {
+                self.model.updates.check(manual: true)
+            }
+        }
     }
 
     @objc private func chooseDocument() { _ = chooseDocumentReturningSuccess() }
@@ -264,6 +290,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         let view = SettingsView(
             model: model,
             settings: settings,
+            updates: model.updates,
             onChooseDocument: { [weak self] in _ = self?.chooseDocumentReturningSuccess() },
             onRevealDocument: { [weak self] in self?.model.revealDocumentInFinder() }
         )
@@ -314,6 +341,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         controller.onClose = { [weak self] in
             self?.welcomeWindow = nil
             UserDefaults.standard.set(true, forKey: self?.onboardingKey ?? "perch.didOnboard")
+            self?.model.updates.start()
             self?.deactivateIfNoCompanionWindows()
         }
         welcomeWindow = controller
@@ -325,6 +353,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     private func finishOnboarding() {
         UserDefaults.standard.set(true, forKey: onboardingKey)
         welcomeWindow?.close()
+        model.updates.start()
     }
 
     // MARK: Menu validation and document undo

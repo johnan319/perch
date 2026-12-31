@@ -658,9 +658,19 @@ struct ExpandedContent: View {
                     .foregroundStyle(Color.secondary)
                     .frame(width: 22, height: 22)
                     .contentShape(Rectangle())
+                    .overlay(alignment: .topTrailing) {
+                        if model.hasAvailableUpdate {
+                            Circle()
+                                .fill(Palette.accent)
+                                .frame(width: 5, height: 5)
+                                .offset(x: 1, y: -1)
+                        }
+                    }
             }
             .buttonStyle(.plain)
-            .help("Perch settings")
+            .help(model.hasAvailableUpdate
+                  ? "Perch settings — update available"
+                  : "Perch settings")
             .accessibilityLabel("Settings")
         }
         .frame(height: 26)
@@ -709,6 +719,10 @@ struct ExpandedContent: View {
                     Image(systemName: notice.symbolName)
                         .font(.system(size: 24, weight: .semibold))
                         .foregroundStyle(notice.snapshot.isCharging ? Palette.accent : Color.primary)
+                } else if case .update = model.transientKind {
+                    Image(systemName: updateSymbol)
+                        .font(.system(size: 24, weight: .semibold))
+                        .foregroundStyle(Palette.accent)
                 } else {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 24, weight: .semibold))
@@ -731,7 +745,9 @@ struct ExpandedContent: View {
             Spacer(minLength: 0)
 
             HStack(spacing: 8) {
-                if case .battery = model.transientKind {
+                if case .update = model.transientKind {
+                    updateTransientActions
+                } else if case .battery = model.transientKind {
                     Button("Done") { model.dismissTransient() }
                         .liveGlassButtonStyle(prominent: true)
                         .controlSize(.small)
@@ -745,6 +761,46 @@ struct ExpandedContent: View {
                 }
                 Spacer()
             }
+        }
+    }
+
+    private var updateSymbol: String {
+        switch model.updates.phase {
+        case .downloading, .verifying, .installing:
+            return "arrow.triangle.2.circlepath.circle.fill"
+        case .failed:
+            return "exclamationmark.triangle.fill"
+        default:
+            return "arrow.down.circle.fill"
+        }
+    }
+
+    @ViewBuilder
+    private var updateTransientActions: some View {
+        switch model.updates.phase {
+        case .downloading, .verifying, .installing:
+            ProgressView()
+                .controlSize(.small)
+            Text(model.updates.statusText)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(Color.secondary)
+                .lineLimit(1)
+        case .failed:
+            if model.updates.availableRelease != nil {
+                Button("Retry") { model.installUpdate() }
+                    .liveGlassButtonStyle(prominent: true)
+                    .controlSize(.small)
+            }
+            Button("Done") { model.dismissTransient() }
+                .liveGlassButtonStyle()
+                .controlSize(.small)
+        default:
+            Button("Install Update") { model.installUpdate() }
+                .liveGlassButtonStyle(prominent: true)
+                .controlSize(.small)
+            Button("Later") { model.dismissTransient() }
+                .liveGlassButtonStyle()
+                .controlSize(.small)
         }
     }
 }

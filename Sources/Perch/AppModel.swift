@@ -14,6 +14,7 @@ final class AppModel: ObservableObject {
     let media: NowPlayingSource
     let battery: BatteryMonitor
     let calendar: CalendarModel
+    let updates: UpdateController
 
     @Published var metrics: NotchMetrics
     @Published var presentation: IslandPresentation = .dormant
@@ -36,6 +37,7 @@ final class AppModel: ObservableObject {
     private var transientWork: DispatchWorkItem?
     private var conflictWork: DispatchWorkItem?
     private var mediaWasPresent = false
+    private var lastNotifiedUpdateVersion: String?
     private var cancellables = Set<AnyCancellable>()
 
     init(metrics: NotchMetrics) {
@@ -45,6 +47,7 @@ final class AppModel: ObservableObject {
         self.media = NowPlayingSource()
         self.battery = BatteryMonitor()
         self.calendar = CalendarModel()
+        self.updates = UpdateController()
 
         // Forward document changes through the model so every island view observing the model refreshes.
         document.objectWillChange
@@ -78,6 +81,14 @@ final class AppModel: ObservableObject {
 
         calendar.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
+        updates.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        updates.$phase
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] phase in self?.updatePhaseDidChange(phase) }
             .store(in: &cancellables)
         calendar.$nextEvent
             .receive(on: DispatchQueue.main)
@@ -113,6 +124,7 @@ final class AppModel: ObservableObject {
     }
 
     var nowPlaying: NowPlaying? { media.nowPlaying }
+    var hasAvailableUpdate: Bool { updates.availableRelease != nil && !updates.isInstalling }
 
     private var pageAnimation: Animation { reduceMotion ? Motion.reduced : .easeInOut(duration: 0.18) }
 
@@ -332,6 +344,62 @@ final class AppModel: ObservableObject {
         transientKind = nil
         isPinned = false
         setPresentation(basePresentation, animation: animClose)
+    }
+
+    // MARK: In-app updates
+
+    private func updatePhaseDidChange(_ phase: UpdatePhase) {
+        switch phase {
+        case .available(let release):
+            guard lastNotifiedUpdateVersion != release.version,
+                  editingField == nil, transientText == nil else { return }
+            lastNotifiedUpdateVersion = release.version
+            presentUpdateNotice(version: release.version)
+        case .downloading, .verifying, .installing:
+            guard case .update = transientKind else { return }
+            transientWork?.cancel(); transientWork = nil
+            transientText = "Updating Perch"
+            transientSubtitle = updates.statusText
+            isPinned = true
+            DispatchQueue.main.async { [weak self] in self?.objectWillChange.send() }
+        case .failed(let message):
+            guard case .update = transientKind else { return }
+            transientWork?.cancel(); transientWork = nil
+            transientText = "Update failed"
+            transientSubtitle = message
+            isPinned = true
+            DispatchQueue.main.async { [weak self] in self?.objectWillChange.send() }
+        case .idle, .checking, .upToDate:
+            break
+        }
+    }
+
+    private func presentUpdateNotice(version: String) {
+        transientWork?.cancel(); transientWork = nil
+        transientKind = .update(version: version)
+        transientText = "Update available"
+        transientSubtitle = "Perch \(version) is ready to install."
+        isPinned = true
+        if presentation != .expanded {
+            setPresentation(.expanded, animation: animOpen)
+        }
+        DispatchQueue.main.async { [weak self] in self?.objectWillChange.send() }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, case .update = self.transientKind, !self.updates.isInstalling else { return }
+            self.dismissTransient()
+        }
+        transientWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12.0, execute: work)
+    }
+
+    func installUpdate() {
+        if case .update = transientKind {
+            transientWork?.cancel(); transientWork = nil
+            transientText = "Updating Perch"
+            transientSubtitle = updates.statusText
+            isPinned = true
+        }
+        updates.installUpdate()
     }
 
     func startBreak() {

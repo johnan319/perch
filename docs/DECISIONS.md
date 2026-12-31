@@ -66,6 +66,13 @@ Default path if you say "go": **macOS 15.6+, a Markdown file you choose, an edit
 - The repeating `.symbolEffect(.variableColor)` was removed because it restarted on every `NowPlaying` publish (1.5 s cadence) and blinked. The compact indicator is now a custom four-bar equaliser animated by Core Animation layers (`CABasicAnimation` with autoreverse and staggered timings). That keeps motion on the display refresh clock instead of SwiftUI body updates, and it only starts/stops when playback changes, never on polls.
 - `NowPlayingSource` preserves the previous artwork payload when the MediaRemote adapter omits art on a poll for the same track, and `CompactArtwork` caches the decoded `NSImage` by data change. This prevents the tile from briefly falling back to the music-note placeholder.
 
+## In-app updates
+
+- **Pull, not push.** A local app has no listening endpoint, so `UpdateController` checks GitHub's latest release on launch, every 6 hours, and after wake (plus manual check in Settings/menu). It compares the release tag numerically with `CFBundleShortVersionString`.
+- **Install stays in Perch.** When a newer release is found, the island shows an update card (also accessible from the menu bar item and Settings → Updates). Installing downloads the `Perch-*.dmg`, verifies the release `.sha256` (or GitHub asset digest), mounts it read-only, validates bundle identifier/version and `codesign --verify --deep --strict`, stages the new bundle beside the current one, then quits while a tiny shell helper swaps bundles and reopens Perch. There is no browser/DMG drag step for updates.
+- **Checksum required.** Release assets must include both `Perch-<version>.dmg` and `Perch-<version>.dmg.sha256` (the existing release script already produces and uploads both).
+- **Public releases only.** `releases/latest` is used, so prereleases are ignored and the newest version is taken from the release tag.
+
 ## App icon refresh (v0.0.2)
 
 - The old icon showed a literal `3/7` counter plus page-dot chrome and a borderless top notch; neither age well (the count is arbitrary, and it disappears at 16 px). Replaced the centre with one confident, rounded white check inside a single luminous mint-to-cyan progress arc, on a deeper teal-navy gradient.
