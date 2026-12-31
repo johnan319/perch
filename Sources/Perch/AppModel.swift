@@ -368,7 +368,7 @@ final class AppModel: ObservableObject {
         DispatchQueue.main.async { [weak self] in self?.objectWillChange.send() }
         let work = DispatchWorkItem { [weak self] in self?.dismissTransient() }
         transientWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 6.0, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0, execute: work)
     }
 
     private func applyBatteryNotice(_ notice: BatteryNotice) {
