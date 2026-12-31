@@ -23,7 +23,7 @@ A **Dynamic Island for your MacBook notch**. Perch turns the notch into a live s
 
 - **Now Playing** — compact artwork and progress in the notch, then artwork, progress and controls on hover. Optional Lock Screen card.
 - **Next calendar event** — a live countdown chip, with a detail page and Open Calendar.
-- **Focus timer** — pause, break and completion card; survives sleep and relaunch.
+- **Focus timer** — configurable session length (Settings → Focus timer), pause/break/completion card; survives sleep and relaunch.
 - **Battery / charging** — a short transient when power changes.
 - **Today checklist** — read and edit your own Markdown file directly. Tick, add, delete, undo, and quick-capture from anywhere.
 - **Space-aware** — the island follows you across desktops, Spaces and full-screen apps.

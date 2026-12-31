@@ -76,6 +76,25 @@ struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            Section("Focus timer") {
+                Stepper(value: Binding(
+                    get: { model.timer.focusMinutes },
+                    set: { model.timer.focusMinutes = $0 }
+                ), in: FocusTimer.minimumFocusMinutes...FocusTimer.maximumFocusMinutes, step: 5) {
+                    HStack {
+                        Text("Session length")
+                        Spacer()
+                        Text("\(model.timer.focusMinutes) min")
+                            .monospacedDigit()
+                            .foregroundStyle(Color.secondary)
+                    }
+                }
+                Text("Used the next time you start a focus session. Breaks stay 5 minutes.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             Section("Calendar") {
                 HStack(alignment: .top, spacing: 9) {
                     Image(systemName: "calendar")

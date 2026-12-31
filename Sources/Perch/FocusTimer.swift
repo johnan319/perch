@@ -10,6 +10,18 @@ final class FocusTimer: ObservableObject {
     @Published private(set) var total: TimeInterval = 25 * 60
     @Published private(set) var attachedTaskID: String?
     @Published private(set) var isBreak = false
+    /// Preferred focus-session length in minutes; persisted for the next session.
+    @Published var focusMinutes: Int = 25 {
+        didSet {
+            let clamped = min(Self.maximumFocusMinutes, max(Self.minimumFocusMinutes, focusMinutes))
+            if clamped != focusMinutes {
+                focusMinutes = clamped
+                return
+            }
+            guard oldValue != focusMinutes else { return }
+            defaults.set(focusMinutes, forKey: Self.focusMinutesKey)
+        }
+    }
 
     var onFinish: (() -> Void)?
 
@@ -21,6 +33,11 @@ final class FocusTimer: ObservableObject {
     /// Whether the most recently finished session was a break.
     private(set) var lastFinishedWasBreak = false
 
+    static let focusMinutesKey = "perch.focusMinutes"
+    static let defaultFocusMinutes = 25
+    static let minimumFocusMinutes = 5
+    static let maximumFocusMinutes = 180
+
     private enum Key {
         static let phase = "perch.timer.phase"
         static let endDate = "perch.timer.endDate"
@@ -30,7 +47,13 @@ final class FocusTimer: ObservableObject {
         static let isBreak = "perch.timer.isBreak"
     }
 
-    init() { restore() }
+    init() {
+        let stored = UserDefaults.standard.integer(forKey: Self.focusMinutesKey)
+        if stored > 0 {
+            focusMinutes = min(Self.maximumFocusMinutes, max(Self.minimumFocusMinutes, stored))
+        }
+        restore()
+    }
     deinit { ticker?.invalidate() }
 
     var isRunning: Bool { phase == .running }
@@ -38,6 +61,16 @@ final class FocusTimer: ObservableObject {
     var isActive: Bool { phase != .idle }
 
     var displaySeconds: Int { max(0, Int(ceil(remaining))) }
+
+    var focusLengthLabel: String {
+        Self.focusLengthLabel(minutes: focusMinutes)
+    }
+
+    static func focusLengthLabel(minutes: Int) -> String {
+        let seconds = minutes * 60
+        let h = seconds / 3600, m = (seconds % 3600) / 60
+        return h > 0 ? String(format: "%d:%02d:00", h, m) : String(format: "%02d:00", m)
+    }
 
     /// 25:00 / 1:05:00 style.
     var displayString: String {

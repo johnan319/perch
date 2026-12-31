@@ -286,9 +286,10 @@ final class AppModel: ObservableObject {
 
     // MARK: Focus timer
 
-    func startFocus(seconds: TimeInterval = 25 * 60) {
+    func startFocus(seconds: TimeInterval? = nil) {
         guard timer.phase == .idle else { return }
-        timer.start(seconds: seconds, attachedTaskID: activeTask?.id, isBreak: false)
+        let duration = seconds ?? TimeInterval(timer.focusMinutes * 60)
+        timer.start(seconds: duration, attachedTaskID: activeTask?.id, isBreak: false)
         isPinned = false
     }
 

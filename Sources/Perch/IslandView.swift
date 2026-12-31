@@ -681,13 +681,13 @@ struct ExpandedContent: View {
         switch model.timer.phase {
         case .idle:
             Button { model.startFocus() } label: {
-                Label("Focus 25:00", systemImage: "timer")
+                Label("Focus \(model.timer.focusLengthLabel)", systemImage: "timer")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Palette.accent)
             }
             .liveGlassButtonStyle()
             .controlSize(.small)
-            .help("Start a 25 minute focus session")
+            .help("Start a \(model.timer.focusMinutes) minute focus session")
         case .running, .paused:
             HStack(spacing: 4) {
                 Button { model.timer.phase == .running ? model.pauseFocus() : model.resumeFocus() } label: {

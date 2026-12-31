@@ -57,6 +57,10 @@ Default path if you say "go": **macOS 15.6+, a Markdown file you choose, an edit
 - **Lock Screen elevation is private.** We create a SkyLight absolute-level space (400, NotificationCentre-at-screen-lock level) and add the panel window to it; no public API lets a third-party app draw on the lock screen. Without the private call it remains a very high-level window (preview-only evidence). This is not App-Store-safe and needs an actual lock/unlock smoke test before claiming done; our environment only verified the `PERCH_FAKE_LOCKED=1` preview (window + layout + controls visible).
 - **Not ActivityKit.** macOS Live Activities go to the menu bar and the Mac doesn't offer the iOS-style third-party lock-screen widget families; that path is explicitly not used.
 
+## Configurable focus length
+
+- **Focus session length lives in `FocusTimer` (`perch.focusMinutes`).** Settings → Focus timer uses a 5-minute-step stepper from 5 to 180 minutes; the Today footer button and its tooltip show the preferred duration (`Focus 45:00`). The value persists across launches and applies to the next session, not an already-running timer; breaks remain 5 minutes.
+
 ## Delete a task
 
 - There was no delete control. Added a small **trash** button at the trailing edge of every task row (dim at rest, full on hover) and a right-click **Delete Task** menu. Both delete exactly the task's source line via `DocumentStore.deleteTask`; `commitMutation` records an undo snapshot, so ⌘Z restores it. Deleting the `!now` line naturally re-selects the next active task.
