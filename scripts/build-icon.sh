@@ -11,7 +11,7 @@ ICNS="Resources/AppIcon.icns"
 if command -v rsvg-convert >/dev/null 2>&1; then
   rsvg-convert -w 1024 -h 1024 "$SVG" -o "$SOURCE"
 else
-  echo "rsvg-convert not found — using the checked-in 1024 px AppIcon-source.png (install librsvg to rasterize AppIcon.svg)." >&2
+  echo "rsvg-convert not found — using the checked-in 1024 px AppIcon-preview.png (install librsvg to rasterize AppIcon.svg)." >&2
 fi
 
 ICONSET="$(mktemp -d "${TMPDIR:-/tmp}/perch-icon.XXXXXX")/AppIcon.iconset"
