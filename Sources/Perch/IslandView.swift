@@ -105,8 +105,7 @@ struct CompactContent: View {
             HStack(spacing: 4) {
                 if timerActive {
                     if hasMusic {
-                        Image(systemName: "waveform")
-                            .font(.system(size: 10, weight: .semibold))
+                        EqualizerBars(isPlaying: musicPlaying, barWidth: 2, height: 10)
                             .foregroundStyle(Palette.accent)
                     }
                     Text(model.timer.displayString)
@@ -115,12 +114,8 @@ struct CompactContent: View {
                         .contentTransition(.numericText(countsDown: true))
                         .foregroundStyle(Palette.accent)
                 } else if hasMusic {
-                    Image(systemName: "waveform")
-                        .font(.system(size: 12, weight: .semibold))
+                    EqualizerBars(isPlaying: musicPlaying, barWidth: 2.4, height: 14)
                         .foregroundStyle(Palette.accent)
-                    // A static glyph on purpose: the former `.symbolEffect(.variableColor,
-                    // .repeating)` restarted on every 1.5 s Now Playing poll and looked like
-                    // the icon was blinking. Keep the compact music indicator calm.
                 }
             }
             .frame(width: side, alignment: .trailing)
@@ -132,10 +127,11 @@ struct CompactContent: View {
 
 struct CompactArtwork: View {
     let data: Data?
+    @State private var image: NSImage?
 
     var body: some View {
         Group {
-            if let data, let image = NSImage(data: data) {
+            if let image {
                 Image(nsImage: image)
                     .resizable()
                     .aspectRatio(contentMode: .fill)
@@ -151,6 +147,54 @@ struct CompactArtwork: View {
         .frame(width: 18, height: 18)
         .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).stroke(Color.white.opacity(0.15), lineWidth: 0.7))
+        .onAppear { load(data) }
+        .onChange(of: data) { _, newData in load(newData) }
+    }
+
+    private func load(_ newData: Data?) {
+        image = newData.flatMap { NSImage(data: $0) }
+    }
+}
+
+/// Calm four-bar equaliser. Driven by a TimelineView clock rather than a repeating SwiftUI
+/// animation or symbol effect, so the 1.5 s Now Playing refresh never restarts it.
+struct EqualizerBars: View {
+    var isPlaying: Bool
+    var barWidth: CGFloat = 2.2
+    var height: CGFloat = 14
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private let barCount = 4
+    private let gap: CGFloat = 2
+
+    var body: some View {
+        let animate = isPlaying && !reduceMotion
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !animate)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            HStack(alignment: .center, spacing: gap) {
+                ForEach(0..<barCount, id: \.self) { index in
+                    Capsule()
+                        .fill(Palette.accent)
+                        .frame(width: barWidth, height: barHeight(index: index, time: t, animate: animate))
+                }
+            }
+            .frame(width: CGFloat(barCount) * barWidth + CGFloat(barCount - 1) * gap,
+                   height: height, alignment: .center)
+        }
+        .frame(width: CGFloat(barCount) * barWidth + CGFloat(barCount - 1) * gap, height: height)
+        .accessibilityHidden(true)
+    }
+
+    private func barHeight(index: Int, time: TimeInterval, animate: Bool) -> CGFloat {
+        guard animate else {
+            return [0.42, 0.72, 0.55, 0.34][index] * height
+        }
+        let phase = Double(index) * 1.45
+        let speed = 4.6 + Double(index) * 0.55
+        let primary = 0.5 + 0.5 * sin(time * speed + phase)
+        let secondary = 0.5 + 0.5 * sin(time * speed * 0.57 + phase * 1.9 + 0.8)
+        let level = 0.20 + 0.55 * primary + 0.25 * secondary
+        return max(3, height * CGFloat(min(1, max(0.18, level))))
     }
 }
 

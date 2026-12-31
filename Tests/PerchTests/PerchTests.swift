@@ -176,6 +176,21 @@ final class NowPlayingTests: XCTestCase {
         XCTAssertEqual(np.elapsed(at: np.fetchedAt.addingTimeInterval(10)), 60, accuracy: 0.01)
     }
 
+    func testPreservesArtworkAcrossPollsForSameTrack() {
+        let art = Data([1, 2, 3, 4])
+        let previous = NowPlaying(title: "Song", artist: "Artist", album: "Album", duration: 200,
+                                  elapsedAtFetch: 10, playbackRate: 1, isPlaying: true,
+                                  artworkData: art, bundleIdentifier: "com.spotify.client", fetchedAt: Date())
+        var next = previous
+        next.artworkData = nil
+        let merged = NowPlayingSource.preservingArtwork(for: next, previous: previous)
+        XCTAssertEqual(merged.artworkData, art)
+
+        next.title = "Another Song"
+        let changed = NowPlayingSource.preservingArtwork(for: next, previous: previous)
+        XCTAssertNil(changed.artworkData)
+    }
+
     func testParsesUnavailableTransportCommands() throws {
         let json = """
         {"title":"Assignment","duration":90.95,"elapsedTimeNow":1.2,"playbackRate":1,"playing":true,

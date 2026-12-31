@@ -112,12 +112,27 @@ final class NowPlayingSource: NSObject, ObservableObject {
                 guard let self else { return }
                 self.isFetching = false
                 if let parsed {
-                    self.nowPlaying = parsed
+                    self.nowPlaying = Self.preservingArtwork(for: parsed, previous: self.nowPlaying)
                 } else if self.nowPlaying != nil {
                     self.nowPlaying = nil
                 }
             }
         }
+    }
+
+    /// The adapter sometimes omits `artworkData` on a poll even though the track has not changed.
+    /// Keep the last decoded-data snapshot for the same track so the compact tile never flashes
+    /// back to the placeholder music-note icon.
+    static func preservingArtwork(for next: NowPlaying, previous: NowPlaying?) -> NowPlaying {
+        guard let previous,
+              previous.title == next.title,
+              previous.artist == next.artist,
+              previous.album == next.album,
+              previous.bundleIdentifier == next.bundleIdentifier,
+              let artwork = previous.artworkData else { return next }
+        var merged = next
+        merged.artworkData = artwork
+        return merged
     }
 
     /// Returns stdout if the helper ran; nil means it failed (we keep the last snapshot rather than flashing empty).
