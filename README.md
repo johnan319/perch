@@ -1,4 +1,4 @@
-<p align="center"><img src="Resources/AppIcon-preview.png?v=2" width="128" height="128" alt="Perch app icon"></p>
+<p align="center"><img src="Resources/AppIcon-preview.png" width="128" height="128" alt="Perch app icon"></p>
 
 # Perch
 
