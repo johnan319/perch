@@ -85,3 +85,5 @@ The finished Finder window: [docs/screenshots/perch/dmg.png](screenshots/perch/d
 ## Content and silhouette in sync
 
 - **Content inherits the presentation animation.** Compact and expanded text now use a plain `.opacity` transition instead of fixed 0.20 s / 0.12 s fades, so the copy expands and retracts with the same 0.40 s open / 0.30 s close spring as the island silhouette.
+- **The clipping mask lives on the animated parent.** The mask inside the transitioning expanded view kept its old expanded geometry, so text could ghost outside the shrinking shape or appear before the black shape grew. The parent now masks the whole content stack with the current animating `IslandShape`, keeping text clipped to the silhouette throughout hover transitions.
+- **Content layers stay mounted.** SwiftUI removes transition snapshots outside a parent mask, so compact and expanded content now remain mounted and just animate opacity between 0 and 1. That removes the unmasked ghost snapshot during hover open/close.

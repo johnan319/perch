@@ -25,7 +25,26 @@ struct IslandView: View {
                         x: 0, y: shadowVisible ? 12 : 0)
                 .allowsHitTesting(false)
 
-            content(layout: layout)
+            ZStack(alignment: .top) {
+                // Keep both content layers mounted and switch only their opacity. SwiftUI
+                // transitions render a snapshot outside the animated mask, which made text
+                // ghost outside the shrinking/growing silhouette.
+                CompactContent(model: model)
+                    .frame(width: model.layout(for: .compact).width,
+                           height: model.layout(for: .compact).height, alignment: .top)
+                    .opacity(model.presentation == .compact ? 1 : 0)
+                    .allowsHitTesting(model.presentation == .compact)
+                    .accessibilityHidden(model.presentation != .compact)
+
+                ExpandedContent(model: model)
+                    .opacity(model.presentation == .expanded ? 1 : 0)
+                    .allowsHitTesting(model.presentation == .expanded)
+                    .accessibilityHidden(model.presentation != .expanded)
+            }
+            .mask(alignment: .top) {
+                IslandShape(topRadius: layout.topRadius, bottomRadius: layout.bottomRadius)
+                    .frame(width: layout.width, height: layout.height)
+            }
         }
         .frame(width: model.windowWidth, height: model.windowHeight, alignment: .top)
         .environment(\.colorScheme, .dark)
@@ -44,28 +63,6 @@ struct IslandView: View {
         }
     }
 
-    @ViewBuilder
-    private func content(layout: IslandLayout) -> some View {
-        switch model.presentation {
-        case .dormant:
-            EmptyView()
-        case .compact:
-            CompactContent(model: model)
-                .frame(width: layout.width, height: layout.height, alignment: .top)
-                // Inherit the presentation animation from AppModel so text and shape stay in sync.
-                .transition(.opacity)
-        case .expanded:
-            ExpandedContent(model: model)
-                .frame(width: model.metrics.expandedWidth,
-                       height: layout.height, alignment: .top)
-                .mask(alignment: .top) {
-                    IslandShape(topRadius: layout.topRadius, bottomRadius: layout.bottomRadius)
-                        .frame(width: layout.width, height: layout.height)
-                }
-                // Inherit the presentation animation from AppModel so text and shape stay in sync.
-                .transition(.opacity)
-        }
-    }
 }
 
 // MARK: - Compact
@@ -205,7 +202,7 @@ struct ExpandedContent: View {
         .padding(.horizontal, 44)
         .padding(.bottom, 18)
         .frame(width: model.metrics.expandedWidth,
-               height: model.layout().height, alignment: .top)
+               height: model.layout(for: .expanded).height, alignment: .top)
         .onChange(of: model.editingField) { _, field in syncFocus(field) }
         .onAppear { syncFocus(model.editingField) }
     }
