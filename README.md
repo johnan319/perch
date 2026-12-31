@@ -1,10 +1,10 @@
-<p align="center"><img src="Resources/AppIcon-source.png?v=2" width="128" height="128" alt="Perch app icon"></p>
+<p align="center"><img src="Resources/AppIcon-preview.png?v=2" width="128" height="128" alt="Perch app icon"></p>
 
 # Perch
 
 A **Dynamic Island for your MacBook notch**. Perch turns the notch into a live surface for what’s happening now — music, your next calendar event, a focus timer, battery changes and quick capture. The Markdown checklist is one activity, not the whole app.
 
-![Perch expanded](docs/screenshots/expanded.png?v=2)
+![Perch expanded](docs/screenshots/perch/expanded.png)
 
 ## Download
 

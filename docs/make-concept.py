@@ -3,7 +3,7 @@ import os
 
 S = 2
 W, H = 1600, 1000
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "island-concept.png")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "island-concept-perch.png")
 
 AVENIR = "/System/Library/Fonts/Avenir Next.ttc"
 FACES = {"bold": 0, "demi": 2, "medium": 5, "regular": 7}

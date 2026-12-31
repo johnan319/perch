@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 SVG="Resources/AppIcon.svg"
-SOURCE="Resources/AppIcon-source.png"
+SOURCE="Resources/AppIcon-preview.png"
 ICNS="Resources/AppIcon.icns"
 
 if command -v rsvg-convert >/dev/null 2>&1; then

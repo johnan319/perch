@@ -41,5 +41,5 @@ The article compares Droppy, Alcove, NotchNook, The Boring Notch, Atoll and Dyna
 
 - Compact while playing: 18 pt rounded album-art tile on the left, count, waveform on the right (MacNotch-style).
 - Subtle Liquid Glass rim (white top highlight fading to bottom) on the expanded island.
-- Added `docs/screenshots/today-nowplaying-chip.png` showing the glass “Now Playing” chip and the system-accent count.
+- Added `docs/screenshots/perch/today-nowplaying-chip.png` showing the glass “Now Playing” chip and the system-accent count.
 - No new modules or settings were added.
