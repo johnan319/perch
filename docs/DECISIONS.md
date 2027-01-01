@@ -57,6 +57,10 @@ Default path if you say "go": **macOS 15.6+, a Markdown file you choose, an edit
 - **Lock Screen elevation is private.** We create a SkyLight absolute-level space (400, NotificationCentre-at-screen-lock level) and add the panel window to it; no public API lets a third-party app draw on the lock screen. Without the private call it remains a very high-level window (preview-only evidence). This is not App-Store-safe and needs an actual lock/unlock smoke test before claiming done; our environment only verified the `PERCH_FAKE_LOCKED=1` preview (window + layout + controls visible).
 - **Not ActivityKit.** macOS Live Activities go to the menu bar and the Mac doesn't offer the iOS-style third-party lock-screen widget families; that path is explicitly not used.
 
+## Expanded island stroke
+
+- The expanded island's 1 pt highlight stroke starts fully transparent at the top edge and fades in down the sides/bottom. The old 30% white top stop sat on the screen edge and rendered as a stray white line across the top of the display.
+
 ## Test architecture
 
 - **Three layers.** `Tests/PerchTests` is the fast pure-logic target; `Tests/PerchIntegrationTests` exercises real file-backed stores, timer persistence, `AppModel` wiring and `UpdateController` over a mock `URLProtocol`; `Tests/E2E` + `scripts/test-e2e.sh` runs live app scenarios against an isolated copy with its own bundle id (`local.perch.e2e`). Scripts `test-unit.sh`, `test-integration.sh`, `test-e2e.sh` and `test-all.sh` wrap the layers, and GitHub Actions runs unit + integration.

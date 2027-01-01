@@ -15,8 +15,10 @@ struct IslandView: View {
                 .fill(Color.black)
                 .frame(width: layout.width, height: layout.height)
                 .overlay {
+                    // Keep the top edge clear: the expanded island sits against the screen edge,
+                    // so a bright top stroke reads as a stray white line across the menu bar.
                     IslandShape(topRadius: layout.topRadius, bottomRadius: layout.bottomRadius)
-                        .stroke(LinearGradient(colors: [Color.white.opacity(0.30), Color.white.opacity(0.06), Color.white.opacity(0.14)],
+                        .stroke(LinearGradient(colors: [Color.white.opacity(0), Color.white.opacity(0.06), Color.white.opacity(0.14)],
                                                startPoint: .top, endPoint: .bottom), lineWidth: 1)
                         .opacity(model.presentation == .expanded ? 1 : 0)
                         .allowsHitTesting(false)
