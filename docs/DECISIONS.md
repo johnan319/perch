@@ -57,6 +57,10 @@ Default path if you say "go": **macOS 15.6+, a Markdown file you choose, an edit
 - **Lock Screen elevation is private.** We create a SkyLight absolute-level space (400, NotificationCentre-at-screen-lock level) and add the panel window to it; no public API lets a third-party app draw on the lock screen. Without the private call it remains a very high-level window (preview-only evidence). This is not App-Store-safe and needs an actual lock/unlock smoke test before claiming done; our environment only verified the `PERCH_FAKE_LOCKED=1` preview (window + layout + controls visible).
 - **Not ActivityKit.** macOS Live Activities go to the menu bar and the Mac doesn't offer the iOS-style third-party lock-screen widget families; that path is explicitly not used.
 
+## Stable code requirement for TCC (Calendar)
+
+- Ad-hoc signed builds default to a cdhash-based designated requirement, so every new build/update changed the requirement and macOS TCC logged `Failed to match existing code requirement` for `kTCCServiceCalendar`, disconnecting Calendar after updates. `scripts/build-app.sh` now signs with a stable `designated => identifier "local.perch.prototype"` requirement so future rebuilds/in-app updates keep the same TCC identity. One re-grant is needed after switching from the old cdhash-signed build.
+
 ## Expanded island stroke
 
 - The expanded island's 1 pt highlight stroke starts fully transparent at the top edge and fades in down the sides/bottom. The old 30% white top stop sat on the screen edge and rendered as a stray white line across the top of the display.

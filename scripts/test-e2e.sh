@@ -22,6 +22,13 @@ if [[ ! -d "$APP_SRC" ]]; then
   exit 1
 fi
 
+REQ="$(codesign -d -r- "$APP_SRC" 2>&1 || true)"
+if [[ "$REQ" != *'designated => identifier "local.perch.prototype"'* ]]; then
+  echo "FAIL: app build does not use the stable designated requirement" >&2
+  echo "$REQ" >&2
+  exit 1
+fi
+
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/perch-e2e.XXXXXX")"
 SERVER_PID=""
 cleanup() {
